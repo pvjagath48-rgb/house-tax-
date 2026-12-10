@@ -1,0 +1,440 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700;800&display=swap');
+
+@import 'tailwindcss';
+@import './tokens.css';
+
+@layer base {
+  html {
+    background-color: var(--color-bg-primary);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-bg-primary);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: 1.6;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--color-emerald-primary);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-emerald-muted);
+    color: var(--color-emerald-primary);
+  }
+}
+
+/* Typography Semantic Utilities */
+.type-display {
+  font-family: var(--font-display);
+  font-size: var(--text-display);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+}
+
+.type-h1 {
+  font-family: var(--font-display);
+  font-size: var(--text-h1);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.type-h2 {
+  font-family: var(--font-display);
+  font-size: var(--text-h2);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+}
+
+.type-h3 {
+  font-family: var(--font-display);
+  font-size: var(--text-h3);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.type-h4 {
+  font-family: var(--font-display);
+  font-size: var(--text-h4);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.type-body-lg {
+  font-size: var(--text-body-lg);
+  line-height: 1.65;
+}
+
+.type-body {
+  font-size: var(--text-body);
+  line-height: 1.6;
+}
+
+.type-body-sm {
+  font-size: var(--text-body-sm);
+  line-height: 1.5;
+}
+
+.type-caption {
+  font-size: var(--text-caption);
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+}
+
+.type-label {
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+/* Subtle Architectural Grid Background */
+.nivara-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.cinematic-3d,
+.cinematic-3d-fallback {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  isolation: isolate;
+}
+
+.cinematic-3d canvas {
+  filter: drop-shadow(0 36px 60px rgba(0, 229, 138, 0.12));
+}
+
+.cinematic-3d-fallback {
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at 65% 45%, rgba(0, 229, 138, 0.16), transparent 32%),
+    linear-gradient(135deg, rgba(16, 23, 20, 0.35), transparent);
+}
+
+.cinematic-3d-fallback-core {
+  width: 48%;
+  height: 58%;
+  border: 1px solid rgba(0, 229, 138, 0.38);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 13%, rgba(0, 229, 138, 0.08) 13.5% 14%),
+    linear-gradient(145deg, #151d19 0 58%, #050706 58%);
+  box-shadow: 0 30px 80px rgba(0, 229, 138, 0.12);
+  clip-path: polygon(12% 18%, 50% 0, 88% 18%, 88% 100%, 12% 100%);
+}
+
+.cinematic-magnetic {
+  transform-style: preserve-3d;
+  transition:
+    transform 300ms var(--ease-out-expo),
+    border-color 300ms ease,
+    box-shadow 300ms ease;
+}
+
+.cinematic-magnetic:hover {
+  transform: perspective(900px) rotateX(-1deg) rotateY(2deg) translateY(-4px);
+  box-shadow: var(--shadow-elevated);
+}
+
+.cinematic-rule {
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(90deg, var(--color-emerald-primary), transparent);
+  opacity: 0.4;
+}
+
+.hero-architecture {
+  position: absolute;
+  right: -3%;
+  bottom: -8%;
+  width: min(58vw, 820px);
+  height: 82%;
+  perspective: 1000px;
+  transform-style: preserve-3d;
+  --scene-x: 0deg;
+  --scene-y: 0deg;
+  transform: rotateX(var(--scene-y)) rotateY(var(--scene-x)) translateZ(0);
+  transition: transform 700ms var(--ease-out-expo);
+  filter: drop-shadow(0 30px 70px rgba(0, 229, 138, 0.09));
+}
+
+.hero-architecture-sheen {
+  position: absolute;
+  z-index: 8;
+  right: 14%;
+  bottom: 11%;
+  width: 54%;
+  height: 68%;
+  clip-path: polygon(8% 12%, 50% 0, 92% 12%, 92% 100%, 8% 100%);
+  pointer-events: none;
+  background: linear-gradient(
+    108deg,
+    transparent 28%,
+    rgba(202, 255, 235, 0.02) 38%,
+    rgba(202, 255, 235, 0.16) 43%,
+    rgba(0, 229, 138, 0.04) 48%,
+    transparent 58%
+  );
+  transform: translateX(-38%);
+  animation: hero-glass-sweep 7.5s var(--ease-out-expo) infinite;
+  mix-blend-mode: screen;
+}
+
+.hero-architecture-frame {
+  position: absolute;
+  z-index: 7;
+  height: 58%;
+  width: 1px;
+  bottom: 10%;
+  background: linear-gradient(180deg, transparent, rgba(0, 229, 138, 0.6), transparent);
+  box-shadow: 0 0 18px rgba(0, 229, 138, 0.24);
+  opacity: 0.42;
+}
+
+.hero-architecture-frame-left {
+  right: 56%;
+  transform: rotate(7deg);
+}
+
+.hero-architecture-frame-right {
+  right: 9%;
+  transform: rotate(-7deg);
+}
+
+@keyframes hero-glass-sweep {
+  0%,
+  18% {
+    transform: translateX(-52%) skewX(-4deg);
+    opacity: 0;
+  }
+  28% {
+    opacity: 0.75;
+  }
+  48%,
+  100% {
+    transform: translateX(48%) skewX(-4deg);
+    opacity: 0;
+  }
+}
+
+.hero-architecture-glow {
+  position: absolute;
+  right: 8%;
+  bottom: 12%;
+  width: 70%;
+  height: 55%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(0, 229, 138, 0.17), transparent 68%);
+  filter: blur(18px);
+  opacity: 0.75;
+}
+
+.hero-tower {
+  position: absolute;
+  bottom: 9%;
+  overflow: hidden;
+  border: 1px solid rgba(0, 229, 138, 0.24);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 14%, rgba(0, 229, 138, 0.08) 14.5% 15.2%, transparent 15.8% 25%),
+    linear-gradient(145deg, rgba(21, 29, 25, 0.95), rgba(5, 7, 6, 0.98));
+  box-shadow:
+    inset 0 0 36px rgba(0, 229, 138, 0.04),
+    0 24px 60px rgba(0, 0, 0, 0.46);
+}
+
+.hero-tower-main {
+  right: 18%;
+  width: 42%;
+  height: 74%;
+  clip-path: polygon(8% 12%, 50% 0, 92% 12%, 92% 100%, 8% 100%);
+  z-index: 3;
+  border-width: 1.5px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 10%, rgba(0, 229, 138, 0.14) 10.5% 11.2%, transparent 11.8% 20%),
+    repeating-linear-gradient(0deg, transparent 0 12.5%, rgba(0, 229, 138, 0.12) 13% 13.8%, transparent 14.3% 25%),
+    linear-gradient(145deg, rgba(25, 52, 43, 0.96), rgba(7, 16, 13, 0.98) 64%, rgba(4, 7, 6, 1));
+  box-shadow:
+    inset 18px 0 50px rgba(0, 229, 138, 0.06),
+    inset -18px 0 80px rgba(0, 0, 0, 0.32),
+    0 34px 90px rgba(0, 229, 138, 0.12);
+}
+
+.hero-tower-main::before {
+  content: '';
+  position: absolute;
+  inset: 12% 12% 0;
+  border-inline: 1px solid rgba(0, 229, 138, 0.18);
+  background:
+    linear-gradient(115deg, transparent 18%, rgba(180, 255, 225, 0.06) 18.5%, transparent 34%),
+    radial-gradient(circle at 48% 76%, rgba(0, 229, 138, 0.12), transparent 22%);
+}
+
+.hero-tower-main::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 11%;
+  width: 1px;
+  height: 89%;
+  background: linear-gradient(180deg, rgba(0, 229, 138, 0.45), transparent 82%);
+  box-shadow: 0 0 16px rgba(0, 229, 138, 0.34);
+}
+
+.hero-tower-left {
+  right: 52%;
+  width: 27%;
+  height: 54%;
+  opacity: 0.92;
+  transform: translateZ(-60px);
+  z-index: 2;
+}
+
+.hero-tower-right {
+  right: 1%;
+  width: 24%;
+  height: 60%;
+  opacity: 0.88;
+  transform: translateZ(-80px);
+  z-index: 1;
+}
+
+.hero-tower-crown {
+  position: absolute;
+  top: 8%;
+  left: 7%;
+  width: 86%;
+  height: 4px;
+  background: linear-gradient(90deg, transparent, #00e58a, transparent);
+  box-shadow: 0 0 18px rgba(0, 229, 138, 0.7);
+  animation: hero-crown-pulse 4.8s ease-in-out infinite;
+}
+
+.hero-tower-floor {
+  display: block;
+  height: 1px;
+  margin-top: 9.2%;
+  margin-inline: 8%;
+  background: linear-gradient(90deg, transparent, rgba(0, 229, 138, 0.38), transparent);
+  box-shadow: 0 1px 8px rgba(0, 229, 138, 0.12);
+  animation: hero-floor-pulse 5.4s ease-in-out infinite;
+}
+
+@keyframes hero-crown-pulse {
+  0%, 100% { opacity: 0.62; box-shadow: 0 0 14px rgba(0, 229, 138, 0.48); }
+  50% { opacity: 1; box-shadow: 0 0 26px rgba(0, 229, 138, 0.82); }
+}
+
+@keyframes hero-floor-pulse {
+  0%, 100% { opacity: 0.38; }
+  55% { opacity: 0.88; }
+}
+
+.hero-tower-entrance {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 22%;
+  height: 24%;
+  transform: translateX(-50%);
+  border: 1px solid rgba(0, 229, 138, 0.48);
+  border-bottom: 0;
+  background:
+    linear-gradient(90deg, transparent 48%, rgba(0, 229, 138, 0.5) 49% 51%, transparent 52%),
+    linear-gradient(180deg, rgba(0, 229, 138, 0.16), rgba(0, 229, 138, 0.02));
+  box-shadow: 0 -12px 28px rgba(0, 229, 138, 0.12);
+}
+
+.hero-architecture-beam {
+  position: absolute;
+  right: 18%;
+  top: 11%;
+  width: 1px;
+  height: 54%;
+  background: linear-gradient(180deg, transparent, rgba(0, 229, 138, 0.5), transparent);
+  box-shadow: 0 0 18px rgba(0, 229, 138, 0.25);
+  transform: rotate(18deg);
+  transform-origin: bottom;
+  opacity: 0.55;
+}
+
+.hero-architecture-reflection {
+  position: absolute;
+  right: 14%;
+  bottom: 1%;
+  width: 58%;
+  height: 10%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(0, 229, 138, 0.12), transparent 70%);
+  filter: blur(8px);
+}
+
+.hero-bg-layer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(5, 7, 6, 0.96) 0%, rgba(5, 7, 6, 0.7) 44%, transparent 74%),
+    radial-gradient(circle at 72% 48%, transparent 0 18%, rgba(5, 7, 6, 0.22) 58%, rgba(5, 7, 6, 0.82) 100%);
+}
+
+@media (max-width: 767px) {
+  .cinematic-3d,
+  .hero-bg-layer > div:nth-child(2) {
+    opacity: 0.72;
+  }
+
+  .cinematic-3d-fallback-core {
+    width: 62%;
+  }
+
+  .hero-architecture {
+    right: -28%;
+    bottom: -3%;
+    width: 108%;
+    height: 58%;
+    opacity: 0.44;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

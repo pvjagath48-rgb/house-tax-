@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" fill="none">
+  <defs>
+    <linearGradient id="vBg" x1="0" y1="0" x2="1200" y2="900" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#050706" />
+      <stop offset="100%" stop-color="#0D1411" />
+    </linearGradient>
+    <radialGradient id="vGlow" cx="65%" cy="28%" r="55%">
+      <stop offset="0%" stop-color="#00E58A" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#050706" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="900" fill="url(#vBg)" />
+  <rect width="1200" height="900" fill="url(#vGlow)" />
+
+  <!-- Dramatic upward perspective architectural fins -->
+  <polygon points="180,900 440,120 680,120 560,900" fill="#101714" stroke="rgba(255,255,255,0.14)" stroke-width="1.5" />
+  <polygon points="560,900 680,120 980,210 1060,900" fill="#0B100E" stroke="rgba(255,255,255,0.1)" stroke-width="1.5" />
+
+  <!-- Illuminated emerald corner spine -->
+  <line x1="680" y1="120" x2="560" y2="900" stroke="#00E58A" stroke-width="3" stroke-opacity="0.85" />
+  <line x1="680" y1="120" x2="560" y2="900" stroke="#00E58A" stroke-width="12" stroke-opacity="0.16" />
+
+  <!-- Architectural glazing perspective lines -->
+  <g stroke="rgba(255,255,255,0.09)" stroke-width="1.2">
+    <line x1="395" y1="260" x2="658" y2="260" />
+    <line x1="350" y1="400" x2="636" y2="400" />
+    <line x1="305" y1="540" x2="614" y2="540" />
+    <line x1="260" y1="680" x2="592" y2="680" />
+    <line x1="215" y1="820" x2="572" y2="820" />
+    <line x1="658" y1="260" x2="995" y2="335" />
+    <line x1="636" y1="400" x2="1012" y2="470" />
+    <line x1="614" y1="540" x2="1028" y2="605" />
+    <line x1="592" y1="680" x2="1044" y2="740" />
+  </g>
+
+  <!-- Subtle interior emerald floor bands -->
+  <line x1="636" y1="400" x2="860" y2="442" stroke="#00E58A" stroke-opacity="0.45" stroke-width="2" />
+  <line x1="305" y1="540" x2="485" y2="540" stroke="#00E58A" stroke-opacity="0.45" stroke-width="2" />
+</svg>

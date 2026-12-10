@@ -1,0 +1,96 @@
+:root {
+  color-scheme: dark;
+
+  /* Core Background & Surface Palette */
+  --color-bg-primary: #050706;
+  --color-bg-secondary: #0b100e;
+  --color-surface: #101714;
+  --color-surface-elevated: #151d19;
+  --color-surface-glass: rgba(16, 23, 20, 0.72);
+
+  /* Brand Emerald Accents */
+  --color-emerald-primary: #00e58a;
+  --color-emerald-secondary: #00a86b;
+  --color-emerald-muted: rgba(0, 229, 138, 0.12);
+  --color-emerald-border: rgba(0, 229, 138, 0.34);
+
+  /* Typography Colours */
+  --color-text-primary: #f5f7f5;
+  --color-text-secondary: #929b96;
+  --color-text-muted: #65716a;
+  --color-text-inverse: #050706;
+
+  /* Borders & Dividers */
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-border-strong: rgba(255, 255, 255, 0.16);
+
+  /* Semantic Status Tokens */
+  --color-success: #00d68f;
+  --color-success-bg: rgba(0, 214, 143, 0.12);
+  --color-warning: #f5b942;
+  --color-warning-bg: rgba(245, 185, 66, 0.12);
+  --color-error: #ff5c5c;
+  --color-error-bg: rgba(255, 92, 92, 0.12);
+  --color-info: #65a8ff;
+  --color-info-bg: rgba(101, 168, 255, 0.12);
+
+  /* Font Families */
+  --font-display: 'Manrope', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Responsive Typography Scale */
+  --text-display: clamp(2.5rem, 5.5vw, 4.75rem);
+  --text-h1: clamp(2rem, 4vw, 3.25rem);
+  --text-h2: clamp(1.5rem, 3vw, 2.25rem);
+  --text-h3: clamp(1.25rem, 2vw, 1.625rem);
+  --text-h4: clamp(1.0625rem, 1.4vw, 1.25rem);
+  --text-body-lg: 1.125rem;
+  --text-body: 1rem;
+  --text-body-sm: 0.875rem;
+  --text-caption: 0.75rem;
+
+  /* Spacing & Layout */
+  --container-max: 1320px;
+  --container-narrow: 960px;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-24: 6rem;
+  --navbar-height: 4.5rem;
+  --sidebar-width: 16.5rem;
+
+  /* Radii */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.375rem;
+  --radius-pill: 9999px;
+
+  /* Shadows & Elevation */
+  --shadow-card: 0 12px 36px -14px rgba(0, 0, 0, 0.72);
+  --shadow-elevated: 0 24px 64px -16px rgba(0, 0, 0, 0.85);
+  --shadow-emerald-glow: 0 0 28px -6px rgba(0, 229, 138, 0.36);
+
+  /* Z-index Scale */
+  --z-base: 1;
+  --z-sticky: 20;
+  --z-navbar: 30;
+  --z-drawer: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+  --z-tooltip: 70;
+  --z-cursor: 80;
+
+  /* Transitions */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 150ms;
+  --duration-base: 240ms;
+  --duration-slow: 420ms;
+}

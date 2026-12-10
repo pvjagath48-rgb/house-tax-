@@ -1,0 +1,31 @@
+{
+  "name": "nivara-house-tax-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NIVARA — Digital Property Tax Management System Monorepo",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "overrides": {
+    "rollup": "npm:@rollup/wasm-node@^4.34.0"
+  },
+  "scripts": {
+    "dev": "concurrently -n API,WEB -c emerald,cyan \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:frontend": "npm --workspace=frontend run dev",
+    "dev:backend": "npm --workspace=backend run dev",
+    "build": "npm --workspace=backend run build && npm --workspace=frontend run build",
+    "typecheck": "npm --workspace=backend run typecheck && npm --workspace=frontend run typecheck",
+    "lint": "npm --workspace=frontend run lint && npm --workspace=backend run lint",
+    "test": "npm --workspace=backend run test && npm --workspace=frontend run test",
+    "test:e2e": "playwright test",
+    "format": "prettier --write \"**/*.{ts,tsx,js,json,css,md}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,json,css,md}\""
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1",
+    "concurrently": "^9.1.2",
+    "prettier": "^3.4.2",
+    "rollup": "npm:@rollup/wasm-node@^4.34.0"
+  }
+}

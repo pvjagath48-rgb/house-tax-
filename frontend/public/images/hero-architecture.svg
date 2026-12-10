@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1920" y2="1080" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#040605" />
+      <stop offset="55%" stop-color="#080D0B" />
+      <stop offset="100%" stop-color="#050706" />
+    </linearGradient>
+    <radialGradient id="ambientEmerald" cx="72%" cy="42%" r="45%">
+      <stop offset="0%" stop-color="#00E58A" stop-opacity="0.22" />
+      <stop offset="45%" stop-color="#00A86B" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#050706" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="glassPane" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#14221C" stop-opacity="0.92" />
+      <stop offset="100%" stop-color="#080C0A" stop-opacity="0.98" />
+    </linearGradient>
+    <linearGradient id="poolReflection" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#00E58A" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#050706" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#00E58A" stop-opacity="0.12" />
+      <stop offset="100%" stop-color="#00E58A" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1920" height="1080" fill="url(#sky)" />
+  <rect width="1920" height="1080" fill="url(#ambientEmerald)" />
+
+  <!-- Subtle architectural light rays from top right -->
+  <polygon points="1540,0 1920,0 1480,820 1120,820" fill="url(#beam)" opacity="0.45" />
+
+  <!-- Distant urban skyline silhouettes -->
+  <g opacity="0.45" stroke="rgba(255,255,255,0.06)" stroke-width="1">
+    <rect x="860" y="340" width="90" height="440" fill="#070B09" />
+    <rect x="970" y="260" width="120" height="520" fill="#080D0B" />
+    <rect x="1660" y="290" width="150" height="490" fill="#070B09" />
+    <rect x="1820" y="390" width="110" height="390" fill="#060908" />
+  </g>
+
+  <!-- Main Architectural Cantilevered Pavilion (Right-weighted composition) -->
+  <!-- Lower concrete podium -->
+  <polygon points="840,780 920,620 1760,620 1840,780" fill="#0B110E" stroke="rgba(255,255,255,0.1)" stroke-width="1.5" />
+  <!-- Upper cantilevered concrete slab -->
+  <polygon points="940,340 1690,260 1790,345 1010,415" fill="#101814" stroke="rgba(255,255,255,0.16)" stroke-width="1.5" />
+  <!-- Emerald underside strip lighting on cantilever -->
+  <line x1="1010" y1="415" x2="1790" y2="345" stroke="#00E58A" stroke-width="3" stroke-opacity="0.85" />
+  <line x1="1010" y1="419" x2="1790" y2="349" stroke="#00E58A" stroke-width="8" stroke-opacity="0.18" />
+
+  <!-- Recessed glass curtain wall -->
+  <polygon points="1030,413 1750,349 1750,620 1030,620" fill="url(#glassPane)" stroke="rgba(255,255,255,0.12)" stroke-width="1.5" />
+  <!-- Curtain wall mullions -->
+  <g stroke="rgba(255,255,255,0.09)" stroke-width="1.2">
+    <line x1="1150" y1="402" x2="1150" y2="620" />
+    <line x1="1270" y1="391" x2="1270" y2="620" />
+    <line x1="1390" y1="380" x2="1390" y2="620" />
+    <line x1="1510" y1="370" x2="1510" y2="620" />
+    <line x1="1630" y1="360" x2="1630" y2="620" />
+    <line x1="1030" y1="505" x2="1750" y2="480" />
+  </g>
+
+  <!-- Glowing interior structural core -->
+  <rect x="1310" y="430" width="140" height="190" fill="rgba(0,229,138,0.07)" stroke="#00E58A" stroke-opacity="0.55" stroke-width="1.5" />
+  <line x1="1380" y1="430" x2="1380" y2="620" stroke="#00E58A" stroke-opacity="0.35" stroke-width="1" />
+
+  <!-- Monolithic dark fin column -->
+  <polygon points="1090,340 1135,335 1135,780 1090,780" fill="#0D1310" stroke="rgba(255,255,255,0.12)" stroke-width="1.2" />
+  <polygon points="1590,295 1640,290 1640,780 1590,780" fill="#0D1310" stroke="rgba(255,255,255,0.12)" stroke-width="1.2" />
+
+  <!-- Architectural horizon & water reflection plane -->
+  <line x1="0" y1="780" x2="1920" y2="780" stroke="rgba(255,255,255,0.14)" stroke-width="1.5" />
+  <rect x="920" y="782" width="880" height="298" fill="url(#poolReflection)" opacity="0.45" />
+  <g stroke="rgba(0,229,138,0.22)" stroke-width="1">
+    <line x1="1020" y1="815" x2="1760" y2="815" />
+    <line x1="1120" y1="855" x2="1690" y2="855" opacity="0.65" />
+    <line x1="1220" y1="905" x2="1600" y2="905" opacity="0.4" />
+  </g>
+
+  <!-- Subtle dark vignette on left for crystal-clear hero headline readability -->
+  <rect width="980" height="1080" fill="url(#sky)" opacity="0.72" />
+</svg>

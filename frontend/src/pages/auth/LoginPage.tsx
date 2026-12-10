@@ -1,0 +1,118 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { ArrowRight } from 'lucide-react';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { z } from 'zod';
+import { Alert } from '../../components/feedback/Alert';
+import { LoadingButton } from '../../components/ui/Button';
+import { Input } from '../../components/ui/Input';
+import { useAuth } from '../../hooks/useAuth';
+import { useToast } from '../../hooks/useToast';
+import { AuthLayout } from '../../layouts/AuthLayout';
+import { ApiError } from '../../services/api';
+
+const loginSchema = z.object({
+  email: z.string().trim().email('Please enter a valid email address'),
+  password: z.string().min(1, 'Password is required'),
+});
+
+type LoginFormValues = z.infer<typeof loginSchema>;
+
+export function LoginPage() {
+  const { login } = useAuth();
+  const { notify } = useToast();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [serverError, setServerError] = useState<string | null>(null);
+
+  const fromPath = (location.state as { from?: string } | null)?.from ?? '/dashboard';
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+  });
+
+  const onSubmit = async (values: LoginFormValues) => {
+    setServerError(null);
+    try {
+      const user = await login(values.email, values.password);
+      notify({
+        tone: 'success',
+        title: 'Welcome back',
+        description: `Signed in as ${user.full_name}`,
+      });
+      navigate(fromPath, { replace: true });
+    } catch (err) {
+      setServerError(
+        err instanceof ApiError
+          ? err.message
+          : 'Unable to sign in. Please verify your credentials.',
+      );
+    }
+  };
+
+  return (
+    <AuthLayout
+      title="Citizen Login"
+      subtitle="Access your properties, tax assessments, online payments, and digital receipts."
+      footerNote={
+        <span>
+          New to NIVARA?{' '}
+          <Link
+            to="/register"
+            className="font-medium text-[var(--color-emerald-primary)] hover:underline"
+          >
+            Create a citizen account
+          </Link>
+        </span>
+      }
+    >
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+        {serverError && <Alert tone="error" title="Sign-in Failed" description={serverError} />}
+
+        <Input
+          label="Email Address"
+          type="email"
+          autoComplete="email"
+          required
+          placeholder="citizen@example.com"
+          error={errors.email?.message}
+          {...register('email')}
+        />
+
+        <Input
+          label="Password"
+          type="password"
+          autoComplete="current-password"
+          required
+          placeholder="Enter your password"
+          error={errors.password?.message}
+          {...register('password')}
+        />
+
+        <div className="flex justify-end">
+          <Link
+            to="/forgot-password"
+            className="text-xs font-medium text-[var(--color-emerald-primary)] hover:underline"
+          >
+            Forgot password?
+          </Link>
+        </div>
+
+        <LoadingButton
+          type="submit"
+          fullWidth
+          loading={isSubmitting}
+          loadingText="Signing in..."
+          rightIcon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
+        >
+          Sign In to Portal
+        </LoadingButton>
+      </form>
+    </AuthLayout>
+  );
+}
