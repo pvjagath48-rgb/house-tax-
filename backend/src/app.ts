@@ -1,7 +1,7 @@
 import cors from 'cors';
 import express from 'express';
-import rateLimit from 'express-rate-limit';
-import helmet from 'helmet';
+import * as rateLimit from 'express-rate-limit';
+import * as helmet from 'helmet';
 import swaggerUi from 'swagger-ui-express';
 import { env } from './config/env.js';
 import { httpLogger } from './config/logger.js';
@@ -29,7 +29,7 @@ export function createApp() {
 
   app.disable('x-powered-by');
   app.use(requestContext);
-  app.use(helmet());
+  app.use(helmet.default());
 
   const allowedOrigins = env.FRONTEND_URL.split(',')
     .map((origin) => origin.trim())
@@ -49,7 +49,7 @@ export function createApp() {
   );
 
   app.use(
-    rateLimit({
+    rateLimit.default({
       windowMs: 15 * 60 * 1000,
       max: env.NODE_ENV === 'test' ? 1000 : 300,
       standardHeaders: true,
