@@ -12,6 +12,7 @@ import { notFoundHandler } from './middleware/notFound.js';
 import { requestContext } from './middleware/requestContext.js';
 import { adminRouter } from './routes/admin.routes.js';
 import { authRouter } from './routes/auth.routes.js';
+import { cronRouter } from './routes/cron.routes.js';
 import { documentRouter } from './routes/document.routes.js';
 import { healthRouter } from './routes/health.routes.js';
 import { notificationRouter } from './routes/notification.routes.js';
@@ -67,6 +68,7 @@ export function createApp() {
   );
 
   app.use('/api/health', healthRouter);
+  app.use('/api/cron', cronRouter);
   app.use('/api/public', publicRouter);
   app.use('/api/auth', authRouter);
   app.use('/api/profiles', profileRouter);

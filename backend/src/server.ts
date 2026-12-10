@@ -1,10 +1,9 @@
 import { app } from './app.js';
-import { env, getEmailConfigStatus, getRazorpayConfigStatus } from './config/env.js';
+import { env, getRazorpayConfigStatus } from './config/env.js';
 import { logger } from './config/logger.js';
 import { startBackgroundJobs, stopBackgroundJobs } from './jobs/index.js';
 
 const razorpayStatus = getRazorpayConfigStatus(env);
-const emailStatus = getEmailConfigStatus(env);
 
 const server = app.listen(env.PORT, () => {
   logger.info(
@@ -14,12 +13,10 @@ const server = app.listen(env.PORT, () => {
       razorpayConfigured: razorpayStatus.configured,
       razorpayMode: razorpayStatus.mode,
       razorpayWebhookConfigured: razorpayStatus.webhookConfigured,
-      emailMode: emailStatus.mode,
-      emailConfigured: emailStatus.configured,
     },
     'NIVARA API server listening',
   );
-  for (const warning of [...razorpayStatus.warnings, ...emailStatus.warnings]) {
+  for (const warning of razorpayStatus.warnings) {
     logger.warn({ component: 'startup' }, warning);
   }
   startBackgroundJobs();

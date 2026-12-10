@@ -142,7 +142,7 @@ export const communicationService = {
         template_name: input.templateName,
         subject: rendered.subject,
         delivery_status: 'queued',
-        provider: getEmailConfigStatus(env).liveDeliveryActive ? 'resend' : 'dev_log',
+        provider: 'disabled',
         dedupe_key: emailDedupeKey,
         payload: { citizenName, ...input.templateData },
       });

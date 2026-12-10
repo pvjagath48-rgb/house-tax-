@@ -24,6 +24,13 @@ describe('Backend Core API & Docs', () => {
     expect(response.headers['x-content-type-options']).toBe('nosniff');
   });
 
+  it('does not execute scheduled jobs when cron authentication is unconfigured', async () => {
+    const response = await request(app).get('/api/cron/tax-reminders');
+
+    expect(response.status).toBe(503);
+    expect(response.body.message).toBe('Cron authentication is not configured');
+  });
+
   it('GET /api/docs.json exposes OpenAPI specification in non-production', async () => {
     const response = await request(app).get('/api/docs.json');
 

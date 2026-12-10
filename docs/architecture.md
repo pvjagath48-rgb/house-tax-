@@ -48,7 +48,7 @@ house-tax-system/
 |   |-- .env.example
 |   |-- package.json
 |
-|-- backend/                      # Express.js + TypeScript REST API (Render target)
+|-- backend/                      # Express.js + TypeScript REST API (Vercel serverless)
 |   |-- src/
 |   |   |-- config/               # Env validation (Zod), Supabase clients, Razorpay, logger
 |   |   |-- controllers/          # HTTP request/response orchestration
@@ -73,7 +73,7 @@ house-tax-system/
 |   |-- architecture.md           # This document
 |   |-- api-documentation.md      # REST endpoint specifications (Phase 6+)
 |   |-- database-schema.md        # ERD & table/RLS documentation (Phase 5)
-|   |-- deployment-guide.md       # Vercel, Render, Supabase setup (Phase 16)
+|   |-- vercel-backend-deployment.md # Vercel backend and cron setup
 |
 |-- .gitignore
 |-- README.md
@@ -86,7 +86,7 @@ house-tax-system/
 ```mermaid
 flowchart LR
     U[Citizen / Admin Browser] -->|HTTPS + JWT| FE[Vercel: React + Vite SPA]
-    FE -->|REST JSON + Bearer Token| BE[Render: Express + TS API]
+    FE -->|REST JSON + Bearer Token| BE[Vercel: Express + TS API]
     FE -->|Supabase Auth PKCE/Session| SBA[Supabase Auth]
     BE -->|Verify JWT & Admin User Ops| SBA
     BE -->|Service Role / User-Scoped Queries| PG[(Supabase PostgreSQL + RLS)]
@@ -187,4 +187,4 @@ flowchart LR
 | **Phase 13** | Server-side PDF receipt generation (`pdfkit`), receipt viewer/print/download (`GET /api/receipts/:id/download`), in-app notifications                                                                         | PDF binary & receipt authorization tests pass                     |
 | **Phase 14** | Admin & Citizen analytics charts (Recharts: monthly/yearly revenue, ward collection, property distribution, trends), CSV/PDF reports export                                                                   | Report endpoint & chart rendering tests pass                      |
 | **Phase 15** | Security hardening audit, full Vitest + Supertest suite, Playwright E2E responsive journeys (desktop + mobile)                                                                                                | All unit, API integration, security, and E2E tests pass           |
-| **Phase 16** | Production build configs (`vercel.json`, `render.yaml`), env checklists, health checks, `docs/deployment-guide.md`, final verification                                                                        | Clean production builds + complete deployment documentation       |
+| **Phase 16** | Production build configs (`vercel.json`), env checklists, health checks, Vercel deployment documentation, final verification | Clean production builds + complete deployment documentation |

@@ -36,10 +36,8 @@ const envSchema = z.object({
   RAZORPAY_KEY_SECRET: optionalString,
   RAZORPAY_WEBHOOK_SECRET: optionalString,
   RAZORPAY_MODE: z.enum(['test', 'live']).default('test'),
-  RESEND_API_KEY: optionalString,
-  EMAIL_FROM: optionalString,
   APP_BASE_URL: optionalNonEmptyUrl,
-  EMAIL_ENABLED: booleanString(false),
+  CRON_SECRET: optionalString,
   CRON_ENABLED: booleanString(process.env.NODE_ENV !== 'test'),
   TAX_REMINDER_UPCOMING_DAYS: z.coerce.number().int().min(1).max(60).default(7),
   NOTIFICATION_RETENTION_DAYS: z.coerce.number().int().min(7).max(365).default(90),
@@ -108,39 +106,21 @@ export interface EmailConfigStatus {
   configured: boolean;
   emailEnabled: boolean;
   liveDeliveryActive: boolean;
-  mode: 'live_resend' | 'development_mock';
+  mode: 'disabled';
   fromAddress: string;
   appBaseUrl: string;
   warnings: string[];
 }
 
 export function getEmailConfigStatus(config: EnvConfig = env): EmailConfigStatus {
-  const warnings: string[] = [];
-  const hasApiKey = Boolean(config.RESEND_API_KEY);
-  const fromAddress = config.EMAIL_FROM ?? 'NIVARA Notifications <notifications@nivara.local>';
-  const appBaseUrl = config.APP_BASE_URL ?? 'http://localhost:5173';
-  const emailEnabled = config.EMAIL_ENABLED;
-  const isProdOrStagingReady = config.NODE_ENV === 'production' || emailEnabled;
-  const liveDeliveryActive =
-    emailEnabled && hasApiKey && config.NODE_ENV !== 'test' && isProdOrStagingReady;
-
-  if (!hasApiKey) {
-    warnings.push(
-      'RESEND_API_KEY is not configured; email notifications are recorded and simulated in development mode.',
-    );
-  }
-  if (!config.EMAIL_FROM) {
-    warnings.push('EMAIL_FROM is not configured; using default project sender header.');
-  }
-
   return {
-    configured: hasApiKey,
-    emailEnabled,
-    liveDeliveryActive,
-    mode: liveDeliveryActive ? 'live_resend' : 'development_mock',
-    fromAddress,
-    appBaseUrl,
-    warnings,
+    configured: false,
+    emailEnabled: false,
+    liveDeliveryActive: false,
+    mode: 'disabled',
+    fromAddress: 'NIVARA Notifications <notifications@nivara.local>',
+    appBaseUrl: config.APP_BASE_URL ?? 'http://localhost:5173',
+    warnings: ['Outbound email delivery is disabled. In-app notifications remain active.'],
   };
 }
 

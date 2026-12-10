@@ -2,7 +2,7 @@
 
 ## Delivery Summary
 
-Phase 12 is delivered as a security and quality audit plus targeted hardening. It does not claim successful live production deployment because Supabase, Razorpay, Resend and hosting configuration were not available to execute remotely.
+Phase 12 is delivered as a security and quality audit plus targeted hardening. It does not claim successful live production deployment because Supabase, Razorpay and hosting configuration were not available to execute remotely.
 
 ## Completed in this workspace
 
@@ -35,7 +35,7 @@ Phase 12 is delivered as a security and quality audit plus targeted hardening. I
 | Property documents | Implemented; storage policies added; remote verification pending |
 | Razorpay | Implemented/tested via mocks; live test credentials unavailable |
 | Webhooks | Implemented; live HMAC delivery pending |
-| Resend email | Implemented; live sender/API credentials pending |
+| Transactional notification email | Disabled; in-app notifications remain active |
 | Analytics/reports | Implemented and covered by tests |
 | Health monitoring | Implemented; database check added |
 
@@ -45,7 +45,7 @@ Phase 12 is delivered as a security and quality audit plus targeted hardening. I
 - Set backend and frontend environment variables.
 - Configure exact CORS origins.
 - Verify RLS and Storage policies remotely.
-- Configure Resend sender/domain.
+- Deploy the backend to Vercel, configure `CRON_SECRET`, and verify scheduled jobs.
 - Configure Razorpay test credentials and webhook; do not enable live mode without authorization.
 - Configure backup, log aggregation, error tracking and SSL.
 - Add and run Playwright browser workflows.

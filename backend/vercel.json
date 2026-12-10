@@ -1,0 +1,12 @@
+{
+  "functions": {
+    "src/index.ts": {
+      "maxDuration": 60
+    }
+  },
+  "crons": [
+    { "path": "/api/cron/tax-reminders", "schedule": "30 2 * * *" },
+    { "path": "/api/cron/notification-cleanup", "schedule": "0 21 * * *" },
+    { "path": "/api/cron/report-cleanup", "schedule": "30 21 * * *" }
+  ]
+}

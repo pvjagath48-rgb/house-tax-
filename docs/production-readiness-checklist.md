@@ -26,12 +26,13 @@
 | Set `APP_TIMEZONE=Asia/Kolkata` | Completed/default | |
 | Set Razorpay credentials | Pending external configuration | Test mode only until live approval |
 | Set webhook secret | Pending external configuration | Required for signed webhooks |
-| Set Resend API key and verified sender | Pending external configuration | |
+| Set `CRON_SECRET` | Pending deployment | Protects Vercel Cron endpoints |
+| Confirm transactional notification email is disabled | Completed | In-app notifications remain active; Supabase Auth email is separate |
 | Set signed URL TTL | Completed/default | Default 120 seconds |
 | Configure request monitoring/error tracking | Not implemented | Recommended: Sentry or equivalent |
 | Configure structured log collection | Partially implemented | Pino logs; shipping platform-dependent |
 | Configure SSL | Requires hosting configuration | HTTPS required |
-| Configure background cron availability | Pending deployment | Platform worker/cron required |
+| Configure Vercel Cron | Pending deployment | Requires `CRON_SECRET`; schedules run in UTC |
 
 ## Razorpay
 

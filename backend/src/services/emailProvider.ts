@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import { Resend } from 'resend';
 import { env, getEmailConfigStatus } from '../config/env.js';
 import { logger } from '../config/logger.js';
 import { sanitizeHeaderText } from './emailTemplates.js';
@@ -13,7 +12,7 @@ export interface EmailSendInput {
 
 export interface EmailSendResult {
   success: boolean;
-  provider: 'resend' | 'dev_log';
+  provider: 'custom' | 'disabled';
   providerReference?: string;
   errorCategory?: 'provider_unavailable' | 'rate_limited' | 'invalid_recipient' | 'unknown';
   errorMessage?: string;
@@ -73,7 +72,7 @@ export const emailProvider = {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       return {
         success: false,
-        provider: 'resend',
+        provider: 'disabled',
         errorCategory: 'invalid_recipient',
         errorMessage: 'Recipient email address format is invalid',
         permanentFailure: true,
@@ -97,7 +96,7 @@ export const emailProvider = {
           const classified = classifyProviderError(msg, res.error.statusCode);
           return {
             success: false,
-            provider: 'resend',
+            provider: 'custom',
             errorCategory: classified.category,
             errorMessage: msg,
             permanentFailure: classified.permanent,
@@ -105,7 +104,7 @@ export const emailProvider = {
         }
         return {
           success: true,
-          provider: 'resend',
+          provider: 'custom',
           providerReference: res.id ?? `mock_msg_${randomUUID().slice(0, 12)}`,
         };
       } catch (err) {
@@ -113,7 +112,7 @@ export const emailProvider = {
         const classified = classifyProviderError(msg);
         return {
           success: false,
-          provider: 'resend',
+          provider: 'custom',
           errorCategory: classified.category,
           errorMessage: msg,
           permanentFailure: classified.permanent,
@@ -121,63 +120,16 @@ export const emailProvider = {
       }
     }
 
-    // In development or without Resend API key, log safely without sending external emails
-    if (!status.liveDeliveryActive || !env.RESEND_API_KEY) {
-      logger.info(
-        {
-          mode: status.mode,
-          subject: cleanSubject,
-          recipientDomain: cleanEmail.split('@')[1] ?? 'unknown',
-        },
-        'Recorded email notification in development/non-live mode',
-      );
-      return {
-        success: true,
-        provider: 'dev_log',
-        providerReference: `dev_${randomUUID().slice(0, 12)}`,
-      };
-    }
-
-    try {
-      const resend = new Resend(env.RESEND_API_KEY);
-      const { data, error } = await resend.emails.send({
-        from: status.fromAddress,
-        to: cleanEmail,
-        subject: cleanSubject,
-        html: input.html,
-        text: input.text,
-      });
-
-      if (error) {
-        const statusCode =
-          typeof (error as { statusCode?: unknown }).statusCode === 'number'
-            ? (error as { statusCode: number }).statusCode
-            : undefined;
-        const classified = classifyProviderError(error.message ?? 'Resend error', statusCode);
-        return {
-          success: false,
-          provider: 'resend',
-          errorCategory: classified.category,
-          errorMessage: error.message ?? 'Resend API rejected email delivery',
-          permanentFailure: classified.permanent,
-        };
-      }
-
-      return {
-        success: true,
-        provider: 'resend',
-        providerReference: data?.id ?? `resend_${randomUUID().slice(0, 12)}`,
-      };
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Resend client exception';
-      const classified = classifyProviderError(msg);
-      return {
-        success: false,
-        provider: 'resend',
-        errorCategory: classified.category,
-        errorMessage: msg,
-        permanentFailure: classified.permanent,
-      };
-    }
+    logger.info(
+      { mode: status.mode, subject: cleanSubject },
+      'Transactional notification email is disabled; notification remains available in-app',
+    );
+    return {
+      success: false,
+      provider: 'disabled',
+      errorCategory: 'provider_unavailable',
+      errorMessage: 'Outbound email delivery is disabled',
+      permanentFailure: true,
+    };
   },
 };

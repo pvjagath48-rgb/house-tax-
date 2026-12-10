@@ -1,38 +1,7 @@
-# NIVARA — Resend Transactional Email Setup
+# NIVARA — Email Delivery
 
-## Required Backend Environment Variables
+NIVARA no longer integrates with Resend or another transactional-email provider. Application notices continue to appear in citizens' in-app notification feeds; outbound transactional notification emails are recorded as disabled and are not sent.
 
-Configure these keys strictly in `backend/.env` (never expose them in `frontend/.env` or `VITE_*` variables):
+Email templates remain available for preview in the admin portal. Supabase Auth may independently send account verification and password-recovery messages according to the Supabase project's Auth email configuration.
 
-```env
-RESEND_API_KEY=re_your_api_key
-EMAIL_FROM=NIVARA Notifications <notifications@yourdomain.com>
-APP_BASE_URL=https://your-nivara-domain.vercel.app
-EMAIL_ENABLED=true
-CRON_ENABLED=true
-TAX_REMINDER_UPCOMING_DAYS=7
-NOTIFICATION_RETENTION_DAYS=90
-```
-
-## Development vs. Production Safety
-
-- When `EMAIL_ENABLED=false` or `RESEND_API_KEY` is omitted, NIVARA operates safely in `development_mock` mode (`provider: dev_log`): emails are rendered, validated, and recorded in `notification_deliveries` without dispatching real external messages.
-- In `NODE_ENV=test`, live Resend delivery and `node-cron` background timers stay disabled automatically.
-- Verify your sending domain (SPF/DKIM DNS records) in your Resend dashboard before enabling `EMAIL_ENABLED=true` in production.
-
-## Branded Templates (12 Total)
-
-1. `welcome` — New citizen onboarding
-2. `email_verification` — Email confirmation guidance (paired non-duplicatively with Supabase Auth)
-3. `password_reset` — Security recovery instructions (never includes tokens/passwords)
-4. `property_registration` — Property submission confirmation
-5. `property_approved` — Verified approval + next steps
-6. `property_rejected` — Reasoned rejection + correction steps
-7. `tax_assessment` — Issued tax assessment details
-8. `upcoming_tax_due` — Pre-due reminder
-9. `overdue_tax_reminder` — Past-due balance notice
-10. `payment_confirmation` — Verified payment settlement summary
-11. `receipt_available` — Digital PDF receipt link
-12. `admin_announcement` — Authorized municipal communication
-
-All template variables undergo HTML escaping (`escapeHtml`) and CRLF header sanitization (`sanitizeHeaderText`) to prevent XSS and email header injection.
+There is no `RESEND_API_KEY`, `EMAIL_FROM`, or `EMAIL_ENABLED` setting to configure. To enable transactional email in the future, integrate and test a provider explicitly before changing this behavior.

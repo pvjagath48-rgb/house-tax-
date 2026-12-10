@@ -234,11 +234,11 @@ export function AdminCommunicationsPage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="type-h2 text-[var(--color-text-primary)]">
-              Communication &amp; Email Delivery Centre
+              Communication &amp; Notification Centre
             </h1>
             <p className="type-body-sm mt-1 text-[var(--color-text-secondary)]">
-              Track transactional email deliveries via Resend, retry failed dispatches, and send
-              confirmed municipal announcements.
+              Review legacy email delivery records and send municipal announcements to citizens'
+              in-app notification feeds.
             </p>
           </div>
           <Link to="/admin/notifications">
@@ -251,16 +251,10 @@ export function AdminCommunicationsPage() {
 
         {emailConfig && (
           <Alert
-            tone={emailConfig.liveDeliveryActive ? 'info' : 'warning'}
-            title={
-              emailConfig.liveDeliveryActive
-                ? `Resend Live Transactional Delivery Active (${emailConfig.fromAddress})`
-                : `Development / Safe Mock Email Mode (${emailConfig.mode})`
-            }
+            tone="warning"
+            title="Transactional notification email is disabled"
             description={
-              emailConfig.warnings.length > 0
-                ? emailConfig.warnings.join(' ')
-                : 'Transactional notifications are tracked with exponential retry backoff.'
+              'Announcements and system notices are delivered through in-app notifications. Historical email delivery records remain available for review.'
             }
           />
         )}
@@ -450,7 +444,7 @@ export function AdminCommunicationsPage() {
           onConfirm={() => announceMutation.mutate(true)}
           loading={announceMutation.isPending}
           title="Confirm Multi-Recipient Announcement"
-          description={`You are dispatching "${title}" to ${targetScope === 'all_citizens' ? 'all active citizens' : 'the selected ward'}. Citizen email preferences remain respected.`}
+          description={`You are dispatching "${title}" as an in-app notification to ${targetScope === 'all_citizens' ? 'all active citizens' : 'the selected ward'}.`}
           confirmLabel="Confirm & Dispatch"
         />
       </div>

@@ -25,7 +25,7 @@ describe('Phase 10 Communication Engine, Email Templates, Preferences & Cron Job
   beforeEach(() => {
     mock = createMockSupabaseEnvironment();
     setSupabaseGateway(mock.gateway);
-    sendSpy = vi.fn(async () => ({ id: 'resend_mock_001', error: null }));
+    sendSpy = vi.fn(async () => ({ id: 'custom_mock_001', error: null }));
     setEmailProviderClient({ send: sendSpy });
   });
 
@@ -61,6 +61,30 @@ describe('Phase 10 Communication Engine, Email Templates, Preferences & Cron Job
       expect(rendered.subject).not.toContain('\r');
       expect(rendered.subject).not.toContain('\n');
     }
+  });
+
+  it('keeps in-app notifications active without attempting outbound email', async () => {
+    const citizen = mock.seedUser('citizen', 'disabled-email@example.com');
+    resetEmailProviderClient();
+
+    const result = await communicationService.dispatchEvent({
+      userId: citizen.id,
+      recipientEmail: citizen.email,
+      category: 'system',
+      type: 'email_disabled_test',
+      title: 'In-app notice',
+      message: 'This remains visible in-app.',
+      templateName: 'admin_announcement',
+      templateData: { title: 'In-app notice', message: 'This remains visible in-app.' },
+    });
+
+    expect(result.notificationId).toBeTruthy();
+    expect(result.delivery?.provider).toBe('disabled');
+    expect(result.delivery?.delivery_status).toBe('permanently_failed');
+    expect(
+      mock.db.notifications.some((notification) => notification.type === 'email_disabled_test'),
+    ).toBe(true);
+    expect(sendSpy).not.toHaveBeenCalled();
   });
 
   it('dispatches automatic welcome, property, approval/rejection, assessment, and payment emails cleanly', async () => {
@@ -223,7 +247,7 @@ describe('Phase 10 Communication Engine, Email Templates, Preferences & Cron Job
     )!;
     rowInDb.next_retry_at = new Date(Date.now() - 1000).toISOString();
 
-    sendSpy.mockResolvedValueOnce({ id: 'resend_recovered_01', error: null });
+    sendSpy.mockResolvedValueOnce({ id: 'custom_recovered_01', error: null });
     const retryRun = await runEmailRetryJob();
     expect(retryRun.attempted).toBe(1);
     expect(retryRun.succeeded).toBe(1);

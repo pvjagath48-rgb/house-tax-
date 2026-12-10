@@ -21,7 +21,7 @@ The project has substantial implementation across Phases 1–11. No critical cod
 | Razorpay order, signature, webhook and idempotency handling | Implemented |
 | Simulated test payments, clearly labeled in UI/PDF | Implemented |
 | Receipts | Implemented |
-| Notifications and email delivery architecture | Implemented |
+| In-app notifications; transactional email disabled | Implemented |
 | Analytics and 13 report types | Implemented |
 | CSV/XLSX/PDF/JSON exports | Implemented |
 | Private report storage and signed downloads | Implemented |
@@ -31,7 +31,7 @@ The project has substantial implementation across Phases 1–11. No critical cod
 
 ### Critical
 
-- **External production services are not configured in the workspace.** Supabase, Resend, Razorpay live/test credentials, domain/CORS settings, and storage configuration require account-controlled environment variables.
+- **External production services are not configured in the workspace.** Supabase, Razorpay live/test credentials, domain/CORS settings, and storage configuration require account-controlled environment variables.
 - **Database migrations must be applied and verified outside source control.** This audit cannot prove RLS/storage behavior in a remote Supabase project.
 - **Live Razorpay Test/Live and Supabase integrations are not externally executed.** Unit tests use mocks.
 
