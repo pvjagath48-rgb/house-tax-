@@ -13,7 +13,8 @@
       "entrypoint": "src/index.ts",
       "functions": {
         "src/index.ts": {
-          "maxDuration": 60
+          "maxDuration": 60,
+          "includeFiles": "../package.json"
         }
       }
     }
