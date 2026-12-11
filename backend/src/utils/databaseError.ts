@@ -35,7 +35,10 @@ export function mapDatabaseError(
     case '22P02':
       return new BadRequestError('Invalid identifier format', 'INVALID_IDENTIFIER');
     case '42501':
-      return new ForbiddenError('Row-level security policy denied this operation');
+      if (dbErr.message?.toLowerCase().includes('row-level security')) {
+        return new ForbiddenError('Row-level security policy denied this operation');
+      }
+      return new AppError('Database role is missing required privileges', 500, 'DATABASE_PERMISSION_DENIED');
     case 'PGRST116':
       return new NotFoundError('Requested record not found');
     default:
