@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import { env } from '../config/env.js';
+import { logger } from '../config/logger.js';
 import { getSupabaseAdminClient } from '../config/supabase.js';
 
 export async function getHealth(req: Request, res: Response): Promise<void> {
@@ -12,7 +13,14 @@ export async function getHealth(req: Request, res: Response): Promise<void> {
     const adminClient = getSupabaseAdminClient();
     const { error } = await adminClient.from('wards').select('id').limit(1);
     checks.database = error ? 'unhealthy' : 'healthy';
-  } catch {
+    if (error) {
+      logger.error({ code: error.code, message: error.message }, 'Health check database query failed');
+    }
+  } catch (error) {
+    logger.error(
+      { error: error instanceof Error ? { name: error.name, message: error.message } : 'Unknown error' },
+      'Health check database connection failed',
+    );
     checks.database = 'unhealthy';
   }
 

@@ -8,6 +8,9 @@ export const logger = pino({
     paths: [
       'req.headers.authorization',
       'req.headers.cookie',
+      'req.headers["x-vercel-oidc-token"]',
+      'req.headers["x-vercel-protection-bypass"]',
+      'req.headers["x-vercel-proxy-signature"]',
       'res.headers["set-cookie"]',
       'req.body.password',
       'req.body.confirmPassword',

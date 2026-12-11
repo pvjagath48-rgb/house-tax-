@@ -26,6 +26,9 @@ import { assessmentRouter, taxRouter } from './routes/tax.routes.js';
 export function createApp() {
   const app = express();
 
+  // Vercel terminates TLS and forwards requests through one trusted proxy.
+  // Trusting only that hop lets Express use the real client IP safely.
+  app.set('trust proxy', 1);
   app.disable('x-powered-by');
   app.use(requestContext);
   app.use(securityHeaders);
