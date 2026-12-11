@@ -11,6 +11,7 @@
       "root": "backend/",
       "framework": "express",
       "entrypoint": "src/index.ts",
+      "includeFiles": ["package.json"],
       "functions": {
         "src/index.ts": {
           "maxDuration": 60
