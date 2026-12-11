@@ -10,11 +10,10 @@
     "backend": {
       "root": "backend/",
       "framework": "express",
-      "entrypoint": "src/index.ts",
+      "entrypoint": "src/index.mts",
       "functions": {
-        "src/index.ts": {
-          "maxDuration": 60,
-          "includeFiles": "package.json"
+        "src/index.mts": {
+          "maxDuration": 60
         }
       }
     }
