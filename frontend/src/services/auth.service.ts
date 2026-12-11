@@ -17,8 +17,7 @@ export interface RegisterResponse {
     role: 'citizen';
     emailConfirmed: boolean;
   };
-  session: AuthSession | null;
-  requiresEmailVerification: boolean;
+  session: AuthSession;
 }
 
 export interface LoginResponse {
@@ -33,9 +32,7 @@ export const authService = {
       body: input,
       auth: false,
     });
-    if (res.data.session) {
-      setStoredSession(res.data.session);
-    }
+    setStoredSession(res.data.session);
     return res.data;
   },
 

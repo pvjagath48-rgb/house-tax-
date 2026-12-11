@@ -8,9 +8,7 @@ export const authController = {
     const result = await authService.registerCitizen(req.body);
     sendSuccess(res, {
       statusCode: 201,
-      message: result.requiresEmailVerification
-        ? 'Registration successful. Please verify your email address before signing in.'
-        : 'Citizen account registered successfully',
+      message: 'Citizen account registered successfully',
       data: result,
     });
   },

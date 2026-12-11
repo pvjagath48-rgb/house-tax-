@@ -63,6 +63,14 @@ describe('Authentication & Security Enforcement', () => {
     });
     expect(reg.status).toBe(201);
     expect(reg.body.data.user.role).toBe('citizen');
+    expect(reg.body.data.user.emailConfirmed).toBe(true);
+    expect(reg.body.data.requiresEmailVerification).toBeUndefined();
+    expect(reg.body.data.session.accessToken).toBeTruthy();
+
+    const logout = await request(app)
+      .post('/api/auth/logout')
+      .set('Authorization', `Bearer ${reg.body.data.session.accessToken}`);
+    expect(logout.status).toBe(200);
 
     const login = await request(app).post('/api/auth/login').send({
       email: 'rohan@example.com',

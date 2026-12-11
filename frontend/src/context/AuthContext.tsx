@@ -51,10 +51,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback(async (input: RegisterInput) => {
     const result = await authService.register(input);
-    if (result.session) {
-      const profile = await authService.getMe();
-      setUser(profile);
-    }
+    const profile = await authService.getMe();
+    setUser(profile);
     return result;
   }, []);
 

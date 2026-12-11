@@ -16,76 +16,70 @@ export const authService = {
     password: string;
     address: string;
   }) {
-    const anonClient = getSupabaseAnonClient();
-    const { data, error } = await anonClient.auth.signUp({
+    const adminClient = getSupabaseAdminClient();
+    const { data: created, error: createError } = await adminClient.auth.admin.createUser({
       email: input.email,
       password: input.password,
-      options: {
-        emailRedirectTo: `${env.FRONTEND_URL.split(',')[0]?.trim() ?? 'http://localhost:5173'}/login`,
-        data: {
-          full_name: input.fullName,
-          phone: input.phone,
-          address: input.address,
-        },
+      email_confirm: true,
+      user_metadata: {
+        full_name: input.fullName,
+        phone: input.phone,
+        address: input.address,
       },
     });
 
-    if (error) {
-      if (error.message.toLowerCase().includes('already registered')) {
+    if (createError) {
+      if (
+        createError.code === 'email_exists' ||
+        createError.message.toLowerCase().includes('already registered') ||
+        createError.message.toLowerCase().includes('already exists')
+      ) {
         throw new ConflictError('An account with this email already exists');
       }
-      throw new BadRequestError(error.message, 'AUTH_REGISTRATION_FAILED');
+      throw new BadRequestError(createError.message, 'AUTH_REGISTRATION_FAILED');
     }
 
-    if (!data.user) {
+    if (!created.user) {
       throw new BadRequestError('Unable to complete citizen registration');
     }
 
+    const anonClient = getSupabaseAnonClient();
+    const { data: signedIn, error: signInError } = await anonClient.auth.signInWithPassword({
+      email: input.email,
+      password: input.password,
+    });
+    if (signInError || !signedIn.user || !signedIn.session) {
+      throw new BadRequestError(
+        'Your account was created, but automatic sign-in failed. Sign in with your email and password.',
+        'REGISTRATION_SIGN_IN_FAILED',
+      );
+    }
+
     await communicationService.dispatchEvent({
-      userId: data.user.id,
-      recipientEmail: data.user.email ?? input.email,
+      userId: created.user.id,
+      recipientEmail: created.user.email ?? input.email,
       category: 'account',
       type: 'welcome',
       title: 'Welcome to NIVARA',
       message: `Welcome ${input.fullName}. Your citizen property tax portal account is registered.`,
       templateName: 'welcome',
       templateData: { citizenName: input.fullName },
-      dedupeKey: `welcome:${data.user.id}`,
+      dedupeKey: `welcome:${created.user.id}`,
       essentialAccountNotice: true,
     });
 
-    if (!data.session) {
-      await communicationService.dispatchEvent({
-        userId: data.user.id,
-        recipientEmail: data.user.email ?? input.email,
-        category: 'account',
-        type: 'email_verification',
-        title: 'Verify Your Email Address',
-        message: 'Check your email inbox for the Supabase verification link to activate sign-in.',
-        templateName: 'email_verification',
-        templateData: { citizenName: input.fullName },
-        dedupeKey: `verify_email:${data.user.id}`,
-        essentialAccountNotice: true,
-        // Avoid duplicate verification emails when Supabase Auth sends the primary verification link
-        sendEmail: false,
-      });
-    }
-
     return {
       user: {
-        id: data.user.id,
-        email: data.user.email ?? input.email,
+        id: created.user.id,
+        email: created.user.email ?? input.email,
         role: 'citizen' as const,
-        emailConfirmed: Boolean(data.user.email_confirmed_at),
+        emailConfirmed: true,
       },
-      session: data.session
-        ? {
-            accessToken: data.session.access_token,
-            refreshToken: data.session.refresh_token,
-            expiresAt: data.session.expires_at,
-          }
-        : null,
-      requiresEmailVerification: !data.session,
+      session: {
+        accessToken: signedIn.session.access_token,
+        refreshToken: signedIn.session.refresh_token,
+        expiresAt: signedIn.session.expires_at,
+      },
     };
   },
 

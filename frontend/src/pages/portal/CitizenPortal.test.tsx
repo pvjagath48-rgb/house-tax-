@@ -251,6 +251,53 @@ describe('NIVARA Citizen Portal Flows (Phase 7)', () => {
     });
   });
 
+  it('registers a citizen and enters the portal with the returned session', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith('/auth/register')) {
+        return okJson({
+          user: {
+            id: CITIZEN_USER.id,
+            email: CITIZEN_USER.email,
+            role: 'citizen',
+            emailConfirmed: true,
+          },
+          session: { accessToken: 'tok-registered', refreshToken: 'ref-registered' },
+        });
+      }
+      if (url.endsWith('/auth/me')) return okJson({ user: CITIZEN_USER });
+      if (url.includes('/properties'))
+        return okJson([SAMPLE_PROPERTY], { page: 1, limit: 50, total: 1 });
+      if (url.includes('/assessments'))
+        return okJson([SAMPLE_ASSESSMENT], { page: 1, limit: 50, total: 1 });
+      if (url.includes('/payments')) return okJson([], { page: 1, limit: 20, total: 0 });
+      if (url.includes('/notifications')) return okJson([], { page: 1, limit: 20, total: 0 });
+      return okJson({});
+    });
+
+    renderPortal('/register');
+    fireEvent.change(screen.getByLabelText(/Full Name/i), { target: { value: 'Ananya Rao' } });
+    fireEvent.change(screen.getByLabelText(/Email Address/i), {
+      target: { value: 'ananya@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText(/Phone Number/i), {
+      target: { value: '+91 9876543210' },
+    });
+    fireEvent.change(screen.getByLabelText(/Residential Address/i), {
+      target: { value: '42 Emerald Way' },
+    });
+    fireEvent.change(screen.getByLabelText(/^Password/i), { target: { value: 'ValidPass123' } });
+    fireEvent.change(screen.getByLabelText(/Confirm Password/i), {
+      target: { value: 'ValidPass123' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Create Citizen Account/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Welcome back, Ananya Rao/i)).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/Verify Your Email/i)).not.toBeInTheDocument();
+  });
+
   it('restores session, displays assessments and detailed server-side breakdown', async () => {
     setStoredSession({ accessToken: 'tok-1', refreshToken: 'ref-1' });
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {

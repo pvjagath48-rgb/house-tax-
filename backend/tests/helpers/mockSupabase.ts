@@ -56,6 +56,7 @@ export function createMockSupabaseEnvironment() {
   const storageBlobs = new Map<string, Buffer>();
 
   const tokens = new Map<string, { id: string; email: string }>();
+  const passwords = new Map<string, string>();
 
   class QueryBuilder {
     private filters: Array<(row: Record<string, unknown>) => boolean> = [];
@@ -345,34 +346,53 @@ export function createMockSupabaseEnvironment() {
         }
         return { data: { user: { id: entry.id, email: entry.email } }, error: null };
       },
-      signUp: async ({
-        email,
-        options,
-      }: {
-        email: string;
-        options?: { data?: Record<string, string> };
-      }) => {
-        const id = randomUUID();
-        const profile = {
-          id,
+      admin: {
+        createUser: async ({
           email,
-          full_name: options?.data?.full_name ?? 'Citizen',
-          phone: options?.data?.phone ?? null,
-          address: options?.data?.address ?? null,
-          role: 'citizen',
-          is_active: true,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        };
-        db.profiles.push(profile);
-        return {
-          data: { user: { id, email, email_confirmed_at: null }, session: null },
-          error: null,
-        };
+          password,
+          email_confirm,
+          user_metadata,
+        }: {
+          email: string;
+          password: string;
+          email_confirm?: boolean;
+          user_metadata?: Record<string, string>;
+        }) => {
+          if (db.profiles.some((profile) => profile.email === email)) {
+            return {
+              data: { user: null },
+              error: { code: 'email_exists', message: 'User already registered' },
+            };
+          }
+          const id = randomUUID();
+          const profile = {
+            id,
+            email,
+            full_name: user_metadata?.full_name ?? 'Citizen',
+            phone: user_metadata?.phone ?? null,
+            address: user_metadata?.address ?? null,
+            role: 'citizen',
+            is_active: true,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          };
+          db.profiles.push(profile);
+          passwords.set(id, password);
+          return {
+            data: {
+              user: {
+                id,
+                email,
+                email_confirmed_at: email_confirm ? new Date().toISOString() : null,
+              },
+            },
+            error: null,
+          };
+        },
       },
       signInWithPassword: async ({ email, password }: { email: string; password: string }) => {
         const profile = db.profiles.find((p) => p.email === email);
-        if (!profile || password !== 'ValidPass123') {
+        if (!profile || password !== passwords.get(String(profile.id))) {
           return { data: { user: null, session: null }, error: { message: 'Invalid login' } };
         }
         const token = `tok-${profile.id}`;

@@ -1,6 +1,5 @@
 export type EmailTemplateName =
   | 'welcome'
-  | 'email_verification'
   | 'password_reset'
   | 'property_registration'
   | 'property_approved'
@@ -25,12 +24,6 @@ export const EMAIL_TEMPLATE_CATALOG: ReadonlyArray<EmailTemplateDefinition> = [
     label: 'Welcome to NIVARA',
     category: 'account',
     description: 'Sent to newly registered citizens introducing the digital tax portal.',
-  },
-  {
-    name: 'email_verification',
-    label: 'Verify Your Email Address',
-    category: 'account',
-    description: 'Guides citizens to complete email confirmation for account activation.',
   },
   {
     name: 'password_reset',
@@ -224,17 +217,6 @@ export function renderEmailTemplate(
         `Welcome to NIVARA, ${String(data.citizenName ?? 'Citizen')}. Access your portal at ${appBaseUrl}/dashboard`,
         'Open Citizen Dashboard',
         '/dashboard',
-      );
-
-    case 'email_verification':
-      return build(
-        'NIVARA — Confirm Your Email Address',
-        'Account Security',
-        'Verify your email address',
-        `<p>Hello ${citizenName},</p><p>Please check your inbox for the Supabase authentication verification link to activate citizen sign-in. Never share verification links or credentials with anyone.</p>`,
-        `Hello ${String(data.citizenName ?? 'Citizen')}, complete your email verification from your inbox before signing in at ${appBaseUrl}/login.`,
-        'Go to Citizen Login',
-        '/login',
       );
 
     case 'password_reset':

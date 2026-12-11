@@ -34,8 +34,8 @@ describe('Phase 10 Communication Engine, Email Templates, Preferences & Cron Job
     resetSupabaseGateway();
   });
 
-  it('renders all 12 NIVARA templates securely and prevents HTML/header injection', () => {
-    expect(EMAIL_TEMPLATE_CATALOG).toHaveLength(12);
+  it('renders all 11 NIVARA templates securely and prevents HTML/header injection', () => {
+    expect(EMAIL_TEMPLATE_CATALOG).toHaveLength(11);
     expect(sanitizeHeaderText('Hello\r\nBcc: attacker@evil.com')).toBe(
       'Hello Bcc: attacker@evil.com',
     );
@@ -91,7 +91,7 @@ describe('Phase 10 Communication Engine, Email Templates, Preferences & Cron Job
     const citizen = mock.seedUser('citizen', 'events@example.com');
     const admin = mock.seedUser('admin', 'comms-admin@example.com');
 
-    // Registration welcome notification + avoids duplicate verification email
+    // Registration sends the welcome notification without an email-verification notice.
     const regRes = await request(app).post('/api/auth/register').send({
       fullName: 'Priya Nair',
       email: 'priya@example.com',
@@ -106,6 +106,9 @@ describe('Phase 10 Communication Engine, Email Templates, Preferences & Cron Job
         (d) => d.template_name === 'welcome' && d.recipient_email === 'priya@example.com',
       ),
     ).toBe(true);
+    expect(
+      mock.db.notification_deliveries.some((d) => d.template_name === 'email_verification'),
+    ).toBe(false);
 
     // Property registration notifies citizen & admin
     const propRes = await request(app)

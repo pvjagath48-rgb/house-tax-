@@ -1,11 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowRight, CheckCircle2 } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { Alert } from '../../components/feedback/Alert';
-import { LoadingButton, OutlineButton } from '../../components/ui/Button';
+import { LoadingButton } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Textarea } from '../../components/ui/Textarea';
 import { useAuth } from '../../hooks/useAuth';
@@ -41,7 +41,6 @@ export function RegisterPage() {
   const { notify } = useToast();
   const navigate = useNavigate();
   const [serverError, setServerError] = useState<string | null>(null);
-  const [verificationEmail, setVerificationEmail] = useState<string | null>(null);
 
   const {
     register,
@@ -54,16 +53,7 @@ export function RegisterPage() {
   const onSubmit = async (values: RegisterFormValues) => {
     setServerError(null);
     try {
-      const result = await registerCitizen(values);
-      if (result.requiresEmailVerification) {
-        setVerificationEmail(values.email);
-        notify({
-          tone: 'info',
-          title: 'Verify Your Email',
-          description: 'A verification link has been sent to your inbox.',
-        });
-        return;
-      }
+      await registerCitizen(values);
       notify({
         tone: 'success',
         title: 'Account Created',
@@ -76,31 +66,6 @@ export function RegisterPage() {
       );
     }
   };
-
-  if (verificationEmail) {
-    return (
-      <AuthLayout
-        title="Verify Your Email"
-        subtitle="One last step before entering the citizen portal."
-      >
-        <div className="space-y-5">
-          <div className="flex items-start gap-3 rounded-[var(--radius-md)] border border-[var(--color-emerald-border)] bg-[var(--color-emerald-muted)] p-4">
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-emerald-primary)]" />
-            <div>
-              <p className="type-label text-[var(--color-text-primary)]">Verification link sent</p>
-              <p className="type-body-sm mt-1 text-[var(--color-text-secondary)]">
-                Please confirm the verification link sent to <strong>{verificationEmail}</strong>{' '}
-                and then sign in.
-              </p>
-            </div>
-          </div>
-          <OutlineButton fullWidth onClick={() => navigate('/login')}>
-            Proceed to Citizen Login
-          </OutlineButton>
-        </div>
-      </AuthLayout>
-    );
-  }
 
   return (
     <AuthLayout
