@@ -1,7 +1,6 @@
-import { createRequire } from 'node:module';
+import rateLimit from 'express-rate-limit';
+import helmet from 'helmet';
 import type { RequestHandler } from 'express';
-
-const require = createRequire(import.meta.url);
 
 interface RateLimitOptions {
   windowMs: number;
@@ -15,11 +14,6 @@ interface RateLimitOptions {
     errors: string[];
   };
 }
-
-const helmet = require('helmet') as () => RequestHandler;
-const rateLimit = require('express-rate-limit') as (
-  options: RateLimitOptions,
-) => RequestHandler;
 
 export const securityHeaders = helmet();
 

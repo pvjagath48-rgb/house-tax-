@@ -1,6 +1,6 @@
 {
   "functions": {
-    "src/index.mts": {
+    "src/index.ts": {
       "maxDuration": 60
     }
   },
