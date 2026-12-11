@@ -2,6 +2,7 @@
   "name": "nivara-house-tax-system",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "NIVARA — Digital Property Tax Management System Monorepo",
   "workspaces": [
     "frontend",

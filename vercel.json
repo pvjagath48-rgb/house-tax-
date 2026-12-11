@@ -8,13 +8,12 @@
       "outputDirectory": "dist"
     },
     "backend": {
-      "root": "backend/",
+      "root": ".",
       "framework": "express",
-      "entrypoint": "src/index.ts",
+      "entrypoint": "backend/src/index.ts",
       "functions": {
-        "src/index.ts": {
-          "maxDuration": 60,
-          "includeFiles": "backend/package.json"
+        "backend/src/index.ts": {
+          "maxDuration": 60
         }
       }
     }
