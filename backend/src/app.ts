@@ -1,7 +1,5 @@
 import cors from 'cors';
 import express from 'express';
-import * as rateLimit from 'express-rate-limit';
-import * as helmet from 'helmet';
 import swaggerUi from 'swagger-ui-express';
 import { env } from './config/env.js';
 import { httpLogger } from './config/logger.js';
@@ -10,6 +8,7 @@ import { authenticateUser, requireAdmin } from './middleware/auth.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { notFoundHandler } from './middleware/notFound.js';
 import { requestContext } from './middleware/requestContext.js';
+import { createRateLimit, securityHeaders } from './middleware/security.js';
 import { adminRouter } from './routes/admin.routes.js';
 import { authRouter } from './routes/auth.routes.js';
 import { cronRouter } from './routes/cron.routes.js';
@@ -29,7 +28,7 @@ export function createApp() {
 
   app.disable('x-powered-by');
   app.use(requestContext);
-  app.use(helmet.default());
+  app.use(securityHeaders);
 
   const allowedOrigins = env.FRONTEND_URL.split(',')
     .map((origin) => origin.trim())
@@ -49,7 +48,7 @@ export function createApp() {
   );
 
   app.use(
-    rateLimit.default({
+    createRateLimit({
       windowMs: 15 * 60 * 1000,
       max: env.NODE_ENV === 'test' ? 1000 : 300,
       standardHeaders: true,

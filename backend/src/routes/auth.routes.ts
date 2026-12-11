@@ -1,8 +1,8 @@
 import { Router } from 'express';
-import * as rateLimit from 'express-rate-limit';
 import { env } from '../config/env.js';
 import { authController } from '../controllers/auth.controller.js';
 import { authenticateUser, optionalAuthentication } from '../middleware/auth.js';
+import { createRateLimit } from '../middleware/security.js';
 import { asyncHandler, validateRequest } from '../middleware/validate.js';
 import {
   forgotPasswordSchema,
@@ -12,7 +12,7 @@ import {
   resetPasswordSchema,
 } from '../validators/auth.validator.js';
 
-const authLimiter = rateLimit.default({
+const authLimiter = createRateLimit({
   windowMs: 15 * 60 * 1000,
   max: env.NODE_ENV === 'test' ? 500 : 30,
   standardHeaders: true,
