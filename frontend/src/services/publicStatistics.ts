@@ -28,7 +28,10 @@ export class PublicStatisticsUnavailableError extends Error {
 
 function getApiBaseUrl(): string {
   const configured = import.meta.env.VITE_API_URL as string | undefined;
-  return (configured && configured.trim()) || 'http://localhost:5000/api';
+  return (
+    (configured && configured.trim()) ||
+    (import.meta.env.PROD ? '/api' : 'http://localhost:5000/api')
+  );
 }
 
 export async function fetchPublicStatistics(signal?: AbortSignal): Promise<PublicStatisticsResult> {

@@ -31,7 +31,8 @@ export interface ApiSuccessResponse<T, M = Record<string, unknown>> {
 
 export function getApiBaseUrl(): string {
   const configured = import.meta.env.VITE_API_URL as string | undefined;
-  return ((configured && configured.trim()) || 'http://localhost:5000/api').replace(/\/$/, '');
+  const fallback = import.meta.env.PROD ? '/api' : 'http://localhost:5000/api';
+  return ((configured && configured.trim()) || fallback).replace(/\/$/, '');
 }
 
 export function getStoredSession(): AuthSession | null {

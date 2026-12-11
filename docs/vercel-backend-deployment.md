@@ -1,24 +1,39 @@
-# Vercel Backend Deployment
+# Vercel Deployment
 
-The backend is an Express application deployed as a Vercel Node.js Function. Create a Vercel project from this repository and set its **Root Directory** to `backend`; Vercel detects `backend/src/index.ts` as the Express entry point, while `backend/vercel.json` defines the scheduled jobs. Deploy the frontend as a separate Vercel project with its root directory set to `frontend`.
+The repository is a monorepo with a React/Vite frontend and an Express API. Deploy both together as **one Vercel project using Vercel Services**. The root `vercel.json` builds each workspace as a service and routes `/api/*` to Express; all other paths go to the frontend. Both services share one deployment URL and one Vercel Environment Variables page.
 
-## Backend environment
+## Vercel project setup
 
-Set these values in the Vercel backend project's environment settings:
+1. Import `https://github.com/pvjagath48-rgb/house-tax-.git` into Vercel.
+2. Set the project's Root Directory to the repository root.
+3. Set Framework Preset to **Services**.
+4. Keep the production branch set to `main`.
+
+The repository's `vercel.json` defines the service roots, framework settings, route map, function duration, and scheduled jobs. Do not set a separate project root to `frontend/` or `backend/`.
+
+## Environment variables
+
+Add these in the single project's Vercel Settings → Environment Variables. Keep secret values in Vercel only.
+
+Required for Supabase-backed API operations:
+
+- `SUPABASE_URL` — `https://zormtuvyjrkweiuswtnc.supabase.co`
+- `SUPABASE_ANON_KEY` — Supabase publishable/anon key
+- `SUPABASE_SERVICE_ROLE_KEY` — Supabase secret/service-role key; backend only
+- `CRON_SECRET` — a high-entropy secret used to authorize scheduled jobs
+
+Recommended:
 
 - `NODE_ENV=production`
-- `FRONTEND_URL` to the exact frontend origin (or comma-separated allowed origins)
-- `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`
-- `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, and `RAZORPAY_MODE`
-- `CRON_SECRET` as a high-entropy secret shared with Vercel Cron
-- `APP_BASE_URL` to the public frontend URL
+- `FRONTEND_URL` — production Vercel URL, or comma-separated allowed origins if using a custom domain
+- `APP_BASE_URL` — production Vercel URL, used in generated links
+- `RAZORPAY_MODE=test`
+- `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` when Razorpay is configured
 
-Do not configure `RESEND_API_KEY`; transactional notification email is disabled. Supabase Auth email settings are managed independently in Supabase. Set the frontend's `VITE_API_URL` to the backend deployment's `/api` base URL.
+The frontend calls the API at `/api` on the same domain by default. `VITE_API_URL` is optional; set it to `/api` only if overriding that default. Browser Supabase variables are not required because the frontend accesses Supabase through the API.
 
-## Cron and serverless behavior
+## Supabase and scheduled jobs
 
-Vercel Cron sends UTC `GET` requests to `/api/cron/tax-reminders`, `/api/cron/notification-cleanup`, and `/api/cron/report-cleanup`. The configured schedules correspond to 08:00, 02:30, and 03:00 in Asia/Kolkata respectively. Each endpoint rejects requests unless the `Authorization: Bearer $CRON_SECRET` header matches the configured secret. `CRON_SECRET` must be available in the Vercel deployment environment.
+Apply migrations `0001` through `0008` to the target Supabase project before enabling real usage. Configure Supabase Auth's site URL and redirect URLs with the production Vercel URL. The three Vercel Cron schedules are declared in the root `vercel.json`; all cron routes require `CRON_SECRET`.
 
-Serverless instances do not keep `node-cron` timers alive, so production scheduled work is handled by Vercel Cron. Local development continues to use the in-process scheduler. Job locks in Supabase prevent overlapping invocations.
-
-After deployment, run the Supabase migrations through `0008`, verify `/api/health`, confirm all three scheduled functions are configured, and test the Razorpay webhook URL against the deployed API.
+Deployments from pushes to `main` build the frontend and API together. After changing Vercel Environment Variables, redeploy so the build and server functions receive the new values.

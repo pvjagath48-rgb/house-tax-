@@ -30,7 +30,11 @@ export function createApp() {
   app.use(requestContext);
   app.use(securityHeaders);
 
-  const allowedOrigins = env.FRONTEND_URL.split(',')
+  const vercelOrigins = [process.env.VERCEL_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL]
+    .filter((origin): origin is string => Boolean(origin))
+    .map((origin) => `https://${origin}`);
+
+  const allowedOrigins = [...env.FRONTEND_URL.split(','), ...vercelOrigins]
     .map((origin) => origin.trim())
     .filter(Boolean);
 

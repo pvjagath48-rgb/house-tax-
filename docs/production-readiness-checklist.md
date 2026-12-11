@@ -15,6 +15,8 @@
 
 ## Backend Deployment
 
+The repository now deploys the frontend and API together in one Vercel project using Vercel Services; add both frontend build-time values and backend secrets in that project's Environment Variables page.
+
 | Item | Status | Notes |
 |---|---|---|
 | Set `NODE_ENV=production` | Pending configuration | |
@@ -50,8 +52,8 @@
 
 | Item | Status | Notes |
 |---|---|---|
-| Set `VITE_API_URL` | Pending configuration | HTTPS API URL |
-| Set public Supabase URL/key | Pending configuration | Public anon key only |
+| Configure same-origin API route | Completed in code | Frontend uses `/api` by default through Vercel Services |
+| Set Supabase URL and keys | Pending configuration | Set backend variables in the single Vercel project; service-role key stays server-side |
 | Remove demo statistics fallback | Completed | |
 | Configure Vercel SPA rewrites | Completed | Verify `vercel.json` |
 | Configure custom domain | Pending configuration | |

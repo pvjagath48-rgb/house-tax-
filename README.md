@@ -35,7 +35,7 @@ cp frontend/.env.example frontend/.env
 cp backend/.env.example backend/.env
 ```
 
-- **Frontend (`frontend/.env`):** `VITE_API_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
+- **Frontend (`frontend/.env`):** `VITE_API_URL` (optional in production; defaults to same-origin `/api`), `VITE_RAZORPAY_KEY_ID` (optional)
 - **Backend (`backend/.env`):** `PORT`, `NODE_ENV`, `FRONTEND_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`
 
 > **Security Note:** Never place `SUPABASE_SERVICE_ROLE_KEY` or `RAZORPAY_KEY_SECRET` in `frontend/.env`, and never commit `.env` files to Git.
@@ -71,3 +71,5 @@ house-tax-system/
 ```
 
 See [docs/development-guide.md](docs/development-guide.md) for Supabase connection instructions and [docs/architecture.md](docs/architecture.md) for the full system blueprint.
+
+For deployment, import the repository root as one Vercel project with the **Services** framework preset. The root `vercel.json` routes the frontend and API under one domain; see [docs/vercel-backend-deployment.md](docs/vercel-backend-deployment.md) for configuration and environment variables.
