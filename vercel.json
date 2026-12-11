@@ -14,7 +14,7 @@
       "functions": {
         "src/index.ts": {
           "maxDuration": 60,
-          "includeFiles": "../package.json"
+          "includeFiles": "backend/package.json"
         }
       }
     }
