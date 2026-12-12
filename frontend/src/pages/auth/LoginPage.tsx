@@ -45,7 +45,13 @@ export function LoginPage() {
         title: 'Welcome back',
         description: `Signed in as ${user.full_name}`,
       });
-      navigate(fromPath, { replace: true });
+      const destination =
+        user.role === 'admin' || user.role === 'super_admin'
+          ? fromPath.startsWith('/admin')
+            ? fromPath
+            : '/admin/dashboard'
+          : fromPath;
+      navigate(destination, { replace: true });
     } catch (err) {
       setServerError(
         err instanceof ApiError
@@ -60,15 +66,23 @@ export function LoginPage() {
       title="Citizen Login"
       subtitle="Access your properties, tax assessments, online payments, and digital receipts."
       footerNote={
-        <span>
-          New to NIVARA?{' '}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-text-muted)]">
+          <span>
+            New to NIVARA?{' '}
+            <Link
+              to="/register"
+              className="font-medium text-[var(--color-emerald-primary)] hover:underline"
+            >
+              Create a citizen account
+            </Link>
+          </span>
           <Link
-            to="/register"
+            to="/admin/login"
             className="font-medium text-[var(--color-emerald-primary)] hover:underline"
           >
-            Create a citizen account
+            Admin login
           </Link>
-        </span>
+        </div>
       }
     >
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">

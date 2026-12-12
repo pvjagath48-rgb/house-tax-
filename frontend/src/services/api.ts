@@ -32,7 +32,25 @@ export interface ApiSuccessResponse<T, M = Record<string, unknown>> {
 export function getApiBaseUrl(): string {
   const configured = import.meta.env.VITE_API_URL as string | undefined;
   const fallback = import.meta.env.PROD ? '/api' : 'http://localhost:5000/api';
-  return ((configured && configured.trim()) || fallback).replace(/\/$/, '');
+  const candidate = configured?.trim();
+
+  // A local development URL must never leak into a production bundle. If
+  // VITE_API_URL was copied from frontend/.env.example into Vercel, the
+  // browser would otherwise call its own localhost and every authenticated
+  // dashboard request would fail with a network error.
+  if (import.meta.env.PROD && candidate) {
+    try {
+      const hostname = new URL(candidate, window.location.origin).hostname;
+      if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '0.0.0.0') {
+        return fallback;
+      }
+    } catch {
+      // Invalid build-time configuration: use the same-origin API below.
+      return fallback;
+    }
+  }
+
+  return (candidate || fallback).replace(/\/$/, '');
 }
 
 export function getStoredSession(): AuthSession | null {

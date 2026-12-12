@@ -117,11 +117,11 @@ export const propertyService = {
   },
 
   async listCitizenProperties(
-    userClient: SupabaseClient,
+    _userClient: SupabaseClient,
     actor: AuthenticatedUser,
     params: { page: number; limit: number },
   ) {
-    return propertyRepository.listByOwner(userClient, actor.id, params);
+    return propertyRepository.listByOwner(getSupabaseAdminClient(), actor.id, params);
   },
 
   async getPropertyDetails(

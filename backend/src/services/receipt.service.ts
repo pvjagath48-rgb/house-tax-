@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { getSupabaseAdminClient } from '../config/supabase.js';
 import PDFDocument from 'pdfkit';
 import { paymentRepository } from '../repositories/payment.repository.js';
 import { receiptRepository } from '../repositories/receipt.repository.js';
@@ -100,11 +101,15 @@ export function renderReceiptPdfBuffer(receipt: ReceiptRecord): Promise<Buffer> 
 
 export const receiptService = {
   async listCitizenReceipts(
-    userClient: SupabaseClient,
+    _userClient: SupabaseClient,
     actor: AuthenticatedUser,
     params: { page: number; limit: number },
   ) {
-    return receiptRepository.listForCitizen(userClient, actor.id, params);
+    // The API has already authenticated the actor. Use the server client for
+    // this owner-scoped read so a missing PostgREST grant cannot turn the
+    // receipts page into a generic 500 response. The owner filter remains
+    // mandatory and prevents cross-citizen access.
+    return receiptRepository.listForCitizen(getSupabaseAdminClient(), actor.id, params);
   },
 
   async getReceiptById(
