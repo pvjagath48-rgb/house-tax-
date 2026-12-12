@@ -21,6 +21,8 @@ import { formatCurrency } from '../../utils/formatters';
 import { loadRazorpayCheckoutScript } from '../../utils/razorpay';
 
 export function PaymentsPage() {
+  const upiId = 'pvjagath48@okicici';
+  const upiQrUrl = `https://quickchart.io/qr?size=320&margin=2&text=${encodeURIComponent(`upi://pay?pa=${upiId}&pn=Jagath%20Gowda&cu=INR`)}`;
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -30,7 +32,7 @@ export function PaymentsPage() {
   const [selectedAssessmentId, setSelectedAssessmentId] = useState(
     searchParams.get('assessmentId') ?? '',
   );
-  const [mode, setMode] = useState<'simulated' | 'razorpay'>('simulated');
+  const [mode, setMode] = useState<'simulated' | 'razorpay' | 'upi'>('simulated');
   const [modeInitialized, setModeInitialized] = useState(false);
   const [activeOrder, setActiveOrder] = useState<CreateOrderResponse | null>(null);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
@@ -231,7 +233,7 @@ export function PaymentsPage() {
       const idempotencyKey = `ui-${selectedAssessment.id.slice(0, 8)}-${Date.now()}`;
       return paymentService.createOrder({
         assessmentId: selectedAssessment.id,
-        mode,
+        mode: mode === 'razorpay' ? 'razorpay' : 'simulated',
         idempotencyKey,
       });
     },
@@ -333,7 +335,7 @@ export function PaymentsPage() {
                 value={mode}
                 disabled={isBusy}
                 onChange={(e) => {
-                  setMode(e.target.value as 'simulated' | 'razorpay');
+                  setMode(e.target.value as 'simulated' | 'razorpay' | 'upi');
                   setActiveOrder(null);
                   setPaymentOutcome(null);
                 }}
@@ -347,11 +349,31 @@ export function PaymentsPage() {
                       : 'Razorpay Gateway (Requires Server Keys)',
                     value: 'razorpay',
                   },
+                  { label: 'UPI QR — pvjagath48@okicici', value: 'upi' },
                 ]}
               />
             </div>
 
-            {mode === 'simulated' ? (
+            {mode === 'upi' ? (
+              <div className="flex flex-col items-center gap-4 rounded-[var(--radius-md)] border border-[var(--color-emerald-border)] bg-[var(--color-bg-secondary)] p-5 text-center sm:flex-row sm:text-left">
+                <img
+                  src={upiQrUrl}
+                  alt="UPI QR code for Jagath Gowda"
+                  className="h-52 w-52 rounded-[var(--radius-md)] bg-white p-2"
+                  loading="lazy"
+                />
+                <div className="space-y-2">
+                  <h3 className="type-h4 text-[var(--color-text-primary)]">Scan to Pay with UPI</h3>
+                  <p className="text-sm text-[var(--color-text-secondary)]">
+                    Scan with any UPI app and pay the exact outstanding amount shown above.
+                  </p>
+                  <p className="font-mono text-sm text-[var(--color-emerald-primary)]">{upiId}</p>
+                  <p className="text-xs text-[var(--color-text-muted)]">
+                    Manual UPI payments require municipal verification before a receipt is issued.
+                  </p>
+                </div>
+              </div>
+            ) : mode === 'simulated' ? (
               <Alert
                 tone="warning"
                 title="Simulated Academic Demonstration Mode"
@@ -415,22 +437,24 @@ export function PaymentsPage() {
             )}
 
             {!activeOrder ? (
-              <div className="flex justify-end">
-                <LoadingButton
-                  loading={isBusy}
-                  loadingText={
-                    isCheckoutOpen ? 'Awaiting Razorpay Checkout...' : 'Creating order...'
-                  }
-                  disabled={
-                    !selectedAssessment ||
-                    isBusy ||
-                    (mode === 'razorpay' && gatewayConfig?.razorpayEnabled === false)
-                  }
-                  onClick={() => createOrderMutation.mutate()}
-                >
-                  {mode === 'razorpay' ? 'Pay Now' : 'Proceed to Payment Order'}
-                </LoadingButton>
-              </div>
+              mode !== 'upi' ? (
+                <div className="flex justify-end">
+                  <LoadingButton
+                    loading={isBusy}
+                    loadingText={
+                      isCheckoutOpen ? 'Awaiting Razorpay Checkout...' : 'Creating order...'
+                    }
+                    disabled={
+                      !selectedAssessment ||
+                      isBusy ||
+                      (mode === 'razorpay' && gatewayConfig?.razorpayEnabled === false)
+                    }
+                    onClick={() => createOrderMutation.mutate()}
+                  >
+                    {mode === 'razorpay' ? 'Pay Now' : 'Proceed to Payment Order'}
+                  </LoadingButton>
+                </div>
+              ) : null
             ) : (
               <div className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-emerald-border)] bg-[var(--color-bg-secondary)] p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">

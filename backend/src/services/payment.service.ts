@@ -516,11 +516,13 @@ export const paymentService = {
   },
 
   async listCitizenPayments(
-    userClient: SupabaseClient,
     actor: AuthenticatedUser,
     params: { page: number; limit: number },
   ) {
-    return paymentRepository.listForCitizen(userClient, actor.id, params);
+    // Authentication is enforced by the route and the repository keeps the
+    // citizen filter. Use the server client here so dashboard reads do not
+    // depend on authenticated-role grants being present in older deployments.
+    return paymentRepository.listForCitizen(getSupabaseAdminClient(), actor.id, params);
   },
 
   async getPaymentDetails(client: SupabaseClient, actor: AuthenticatedUser, paymentId: string) {

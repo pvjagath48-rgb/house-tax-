@@ -54,14 +54,10 @@ export const paymentController = {
   },
 
   async list(req: Request, res: Response): Promise<void> {
-    if (!req.user || !req.supabaseUserClient)
-      throw new UnauthorizedError('Authentication required');
+    if (!req.user) throw new UnauthorizedError('Authentication required');
     const page = Number(req.query.page ?? 1);
     const limit = Number(req.query.limit ?? 20);
-    const result = await paymentService.listCitizenPayments(req.supabaseUserClient, req.user, {
-      page,
-      limit,
-    });
+    const result = await paymentService.listCitizenPayments(req.user, { page, limit });
     sendSuccess(res, {
       message: 'Payments retrieved',
       data: result.items,

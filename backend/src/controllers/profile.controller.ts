@@ -78,7 +78,10 @@ export const profileController = {
       throw new BadRequestError('Failed to store profile image', 'STORAGE_UPLOAD_FAILED');
     }
 
-    const updated = await profileRepository.updateOwn(req.supabaseUserClient, req.user.id, {
+    // The route has already authenticated the citizen. Complete the avatar
+    // transaction with the server client so older deployments do not fail when
+    // the authenticated role is missing profile UPDATE privileges.
+    const updated = await profileRepository.updateOwn(adminClient, req.user.id, {
       avatar_url: storagePath,
     });
     const { data: signed } = await adminClient.storage

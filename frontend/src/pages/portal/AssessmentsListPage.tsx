@@ -16,6 +16,18 @@ import { formatCurrency } from '../../utils/formatters';
 
 const PAGE_SIZE = 10;
 
+function getFinancialYearOptions(): Array<{ label: string; value: string }> {
+  const currentYear = new Date().getFullYear();
+  const currentFinancialYearStart = new Date().getMonth() >= 3 ? currentYear : currentYear - 1;
+
+  return Array.from({ length: 7 }, (_, index) => currentFinancialYearStart - 3 + index).map(
+    (startYear) => ({
+      label: `FY ${startYear}-${startYear + 1}`,
+      value: `${startYear}-${startYear + 1}`,
+    }),
+  );
+}
+
 export function AssessmentsListPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -45,8 +57,11 @@ export function AssessmentsListPage() {
   const propertyMap = useMemo(() => new Map(properties.map((p) => [p.id, p])), [properties]);
 
   const yearOptions = useMemo(() => {
-    const years = Array.from(new Set(assessments.map((a) => a.financial_year)));
-    return years.map((y) => ({ label: `FY ${y}`, value: y }));
+    const years = new Set(getFinancialYearOptions().map((option) => option.value));
+    assessments.forEach((assessment) => years.add(assessment.financial_year));
+    return Array.from(years)
+      .sort((a, b) => b.localeCompare(a))
+      .map((year) => ({ label: `FY ${year}`, value: year }));
   }, [assessments]);
 
   const filtered = useMemo(() => {

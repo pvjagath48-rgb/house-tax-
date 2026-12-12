@@ -198,6 +198,11 @@ export function PaymentHistoryPage() {
         {paymentsQuery.isError ? (
           <ErrorState
             title="Could not load payment history"
+            description={
+              paymentsQuery.error instanceof ApiError
+                ? paymentsQuery.error.message
+                : 'The payment service could not complete your request right now. Please try again.'
+            }
             onRetry={() => void paymentsQuery.refetch()}
           />
         ) : paged.length === 0 && !paymentsQuery.isLoading ? (

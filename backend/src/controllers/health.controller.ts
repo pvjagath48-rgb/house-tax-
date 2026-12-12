@@ -11,7 +11,25 @@ export async function getHealth(req: Request, res: Response): Promise<void> {
 
   try {
     const adminClient = getSupabaseAdminClient();
-    const { error } = await adminClient.from('wards').select('id').limit(1);
+    const databaseCheck = adminClient.from('wards').select('id').limit(1);
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    const { error } = await Promise.race([
+      databaseCheck,
+      new Promise<{ error: { code: string; message: string } }>((resolve) => {
+        timeoutId = setTimeout(
+          () =>
+            resolve({
+              error: {
+                code: 'HEALTH_CHECK_TIMEOUT',
+                message: 'Database health check timed out',
+              },
+            }),
+          1500,
+        );
+      }),
+    ]).finally(() => {
+      if (timeoutId) clearTimeout(timeoutId);
+    });
     checks.database = error ? 'unhealthy' : 'healthy';
     if (error) {
       logger.error({ code: error.code, message: error.message }, 'Health check database query failed');

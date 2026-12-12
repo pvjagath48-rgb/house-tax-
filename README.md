@@ -40,6 +40,17 @@ cp backend/.env.example backend/.env
 
 > **Security Note:** Never place `SUPABASE_SERVICE_ROLE_KEY` or `RAZORPAY_KEY_SECRET` in `frontend/.env`, and never commit `.env` files to Git.
 
+### Demo data
+
+The backend includes an idempotent demonstration-data seeder for presentations and QA. Review the script first, then run it with a service-role environment:
+
+```bash
+cd backend
+DEMO_SEED_CONFIRM=true npm run seed:demo
+```
+
+On PowerShell, use `$env:DEMO_SEED_CONFIRM = 'true'` before the command. Production additionally requires `DEMO_SEED_ALLOW_PRODUCTION=true`.
+
 ## Development Commands
 
 Run from `house-tax-system/`:
