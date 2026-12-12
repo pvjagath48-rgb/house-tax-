@@ -20,9 +20,10 @@ function Building() {
   useFrame((state) => {
     if (!group.current) return;
     const scrollOffset = Math.min(window.scrollY / window.innerHeight, 1);
+    const automaticOrbit = state.clock.elapsedTime * 0.11;
     group.current.rotation.y = THREE.MathUtils.lerp(
       group.current.rotation.y,
-      frame.current.x - 0.16 - scrollOffset * 0.12,
+      automaticOrbit + frame.current.x - 0.16 - scrollOffset * 0.12,
       0.035,
     );
     group.current.rotation.x = THREE.MathUtils.lerp(
@@ -77,6 +78,27 @@ function Building() {
           />
         </mesh>
       ))}
+      {floors.slice(1, -1).map((_, index) => {
+        const y = 0.4 + index * 0.38;
+        return (
+          <group key={`balcony-${index}`} position={[0, y, 1.03]}>
+            <mesh position={[0, -0.08, 0]}>
+              <boxGeometry args={[1.35, 0.08, 0.42]} />
+              <meshStandardMaterial color="#26332D" metalness={0.82} roughness={0.2} />
+            </mesh>
+            {[-0.58, 0, 0.58].map((x) => (
+              <mesh key={x} position={[x, 0.16, 0.15]}>
+                <boxGeometry args={[0.018, 0.4, 0.018]} />
+                <meshStandardMaterial color="#9AA9A1" metalness={0.9} roughness={0.18} />
+              </mesh>
+            ))}
+            <mesh position={[0, 0.35, 0.15]}>
+              <boxGeometry args={[1.2, 0.018, 0.018]} />
+              <meshStandardMaterial color="#9AA9A1" metalness={0.9} roughness={0.18} />
+            </mesh>
+          </group>
+        );
+      })}
       {verticalPanels.map((x) => (
         <mesh key={x} position={[x, 1.15, 0.805]}>
           <boxGeometry args={[0.022, 3.05, 0.022]} />

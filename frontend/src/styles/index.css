@@ -186,6 +186,19 @@
   filter: drop-shadow(0 30px 70px rgba(0, 229, 138, 0.09));
 }
 
+.hero-architecture .cinematic-3d {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.hero-architecture .cinematic-3d canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
 .hero-architecture-sheen {
   position: absolute;
   z-index: 8;

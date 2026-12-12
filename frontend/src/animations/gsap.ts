@@ -4,7 +4,11 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 let registered = false;
 
 export function ensureGsapRegistered(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+  if (
+    typeof window === 'undefined' ||
+    typeof window.matchMedia !== 'function' ||
+    typeof window.requestAnimationFrame !== 'function'
+  ) {
     return false;
   }
   if (!registered) {
