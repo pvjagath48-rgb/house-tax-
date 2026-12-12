@@ -157,6 +157,11 @@ describe('NIVARA Landing Page', () => {
     fireEvent.click(screen.getByRole('button', { name: /Windows & Glazing/i }));
     expect(screen.getByRole('button', { name: /Property Boundaries/i })).toBeInTheDocument();
 
+    const storySection = document.getElementById('story');
+    expect(storySection).not.toBeNull();
+    expect(storySection!.className).toContain('overflow-x-clip');
+    expect(storySection!.className).not.toContain('overflow-hidden');
+
     fireEvent.click(screen.getByRole('button', { name: 'Open navigation menu' }));
     const navDialog = screen.getByRole('dialog');
     expect(navDialog).toBeInTheDocument();

@@ -148,6 +148,9 @@ export function ScrollStorySection() {
       };
     });
 
+    // Ensure ScrollTrigger positions stay synced after layout settles
+    ScrollTrigger.refresh();
+
     // Mobile & Tablet (< 1024px): natural vertical flow without tall pin traps
     mm.add('(max-width: 1023px)', () => {
       storyProgressRef.current = 0.58;
@@ -184,7 +187,7 @@ export function ScrollStorySection() {
     <Section
       id="story"
       surface="secondary"
-      className="relative overflow-hidden border-y border-[var(--color-border)] p-0"
+      className="relative overflow-x-clip border-y border-[var(--color-border)] p-0"
     >
       <div
         id="nivara-story"
@@ -196,7 +199,7 @@ export function ScrollStorySection() {
           className={
             reducedMotion
               ? 'flex items-center'
-              : 'lg:sticky lg:top-0 lg:flex lg:h-[100svh] lg:items-center lg:overflow-hidden'
+              : 'lg:sticky lg:top-0 lg:flex lg:h-[100svh] lg:items-center lg:overflow-hidden lg:pt-14'
           }
         >
           <div className="nivara-contour-bg absolute inset-0 opacity-55" aria-hidden="true" />
