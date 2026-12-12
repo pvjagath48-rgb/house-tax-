@@ -32,6 +32,9 @@ export const reportController = {
         propertyType: req.query.propertyType ? String(req.query.propertyType) : undefined,
         assessmentStatus: req.query.assessmentStatus ? String(req.query.assessmentStatus) : undefined,
         paymentStatus: req.query.paymentStatus ? String(req.query.paymentStatus) : undefined,
+        verificationStatus: req.query.verificationStatus
+          ? String(req.query.verificationStatus)
+          : undefined,
         search: req.query.search ? String(req.query.search) : undefined,
         timezone: req.query.timezone ? String(req.query.timezone) : undefined,
       });

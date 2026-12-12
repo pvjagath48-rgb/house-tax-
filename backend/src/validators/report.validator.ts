@@ -88,6 +88,7 @@ export const listReportJobsQuerySchema = z.object({
   paymentStatus: z
     .enum(['created', 'pending', 'authorized', 'verified', 'failed', 'refunded', 'partially_refunded'])
     .optional(),
+  verificationStatus: z.enum(['pending', 'approved', 'rejected']).optional(),
   search: z.string().trim().max(120).optional(),
   timezone: z.string().trim().max(64).optional(),
 });

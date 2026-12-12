@@ -70,7 +70,7 @@ export const authService = {
     await apiRequest('/auth/reset-password', {
       method: 'POST',
       body: input,
-      auth: Boolean(input.accessToken),
+      auth: !input.accessToken,
     });
   },
 

@@ -114,7 +114,16 @@ export const taxController = {
   async adminListAssessments(req: Request, res: Response): Promise<void> {
     const page = Number(req.query.page ?? 1);
     const limit = Number(req.query.limit ?? 20);
-    const result = await taxService.adminListAssessments({ page, limit });
+    const search = req.query.search ? String(req.query.search) : undefined;
+    const status = req.query.status ? String(req.query.status) : undefined;
+    const financialYear = req.query.financialYear ? String(req.query.financialYear) : undefined;
+    const result = await taxService.adminListAssessments({
+      page,
+      limit,
+      search,
+      status,
+      financialYear,
+    });
     sendSuccess(res, {
       message: 'Tax assessments retrieved',
       data: result.items,

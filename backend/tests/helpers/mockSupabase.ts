@@ -160,7 +160,29 @@ export function createMockSupabaseEnvironment() {
       return this;
     }
 
-    or(_expr: string) {
+    ilike(col: string, pattern: string) {
+      const needle = pattern.replace(/%/g, '').toLowerCase();
+      this.filters.push((row) => String(row[col] ?? '').toLowerCase().includes(needle));
+      return this;
+    }
+
+    or(expr: string) {
+      const clauses = expr.split(',').map((part) => part.trim());
+      this.filters.push((row) =>
+        clauses.some((clause) => {
+          const [col, op, ...rest] = clause.split('.');
+          const val = rest.join('.');
+          if (!col || !op) return false;
+          if (op === 'ilike') {
+            const needle = val.replace(/%/g, '').toLowerCase();
+            return String(row[col] ?? '').toLowerCase().includes(needle);
+          }
+          if (op === 'eq') {
+            return String(row[col] ?? '') === val;
+          }
+          return false;
+        }),
+      );
       return this;
     }
 

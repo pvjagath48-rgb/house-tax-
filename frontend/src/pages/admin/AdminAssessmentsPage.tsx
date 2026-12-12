@@ -42,9 +42,18 @@ export function AdminAssessmentsPage() {
   const [previewError, setPreviewError] = useState<string | null>(null);
 
   const assessmentsQuery = useQuery({
-    queryKey: ['admin', 'assessments', { page, search }],
+    queryKey: ['admin', 'assessments', { page, search, statusFilter, fyFilter }],
     queryFn: ({ signal }) =>
-      adminService.listAssessments({ page, limit: PAGE_LIMIT, search }, signal),
+      adminService.listAssessments(
+        {
+          page,
+          limit: PAGE_LIMIT,
+          search,
+          status: statusFilter || undefined,
+          financialYear: fyFilter || undefined,
+        },
+        signal,
+      ),
   });
 
   const approvedPropsQuery = useQuery({
@@ -114,11 +123,7 @@ export function AdminAssessmentsPage() {
     },
   });
 
-  const rows = (assessmentsQuery.data?.data ?? []).filter((a) => {
-    if (statusFilter && a.status !== statusFilter) return false;
-    if (fyFilter && a.financial_year !== fyFilter) return false;
-    return true;
-  });
+  const rows = assessmentsQuery.data?.data ?? [];
 
   const columns: DataTableColumn<TaxAssessment>[] = [
     {
@@ -212,7 +217,10 @@ export function AdminAssessmentsPage() {
           <FilterDropdown
             label="Financial Year"
             value={fyFilter}
-            onChange={setFyFilter}
+            onChange={(val) => {
+              setFyFilter(val);
+              setPage(1);
+            }}
             options={[
               { label: 'All Financial Years', value: '' },
               { label: '2026-2027', value: '2026-2027' },
@@ -222,7 +230,10 @@ export function AdminAssessmentsPage() {
           <FilterDropdown
             label="Status"
             value={statusFilter}
-            onChange={setStatusFilter}
+            onChange={(val) => {
+              setStatusFilter(val);
+              setPage(1);
+            }}
             options={[
               { label: 'All Statuses', value: '' },
               { label: 'Unpaid', value: 'unpaid' },

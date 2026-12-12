@@ -59,8 +59,11 @@ export const profileRepository = {
       query = query.eq('is_active', params.isActive);
     }
     if (params.search) {
-      const term = `%${params.search}%`;
-      query = query.or(`full_name.ilike.${term},email.ilike.${term},phone.ilike.${term}`);
+      const sanitized = params.search.replace(/[,()]/g, ' ').trim();
+      if (sanitized) {
+        const term = `%${sanitized}%`;
+        query = query.or(`full_name.ilike.${term},email.ilike.${term},phone.ilike.${term}`);
+      }
     }
 
     const { data, error, count } = await query.returns<ProfileRecord[]>();

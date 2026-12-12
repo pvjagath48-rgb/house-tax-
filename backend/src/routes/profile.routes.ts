@@ -3,8 +3,7 @@ import { profileController } from '../controllers/profile.controller.js';
 import { authenticateUser } from '../middleware/auth.js';
 import { asyncHandler, validateRequest } from '../middleware/validate.js';
 import { documentUploadMiddleware } from '../utils/upload.js';
-import { paginationQuerySchema } from '../validators/common.validator.js';
-import { updateProfileSchema } from '../validators/profile.validator.js';
+import { profileNotificationsQuerySchema, updateProfileSchema } from '../validators/profile.validator.js';
 
 const profileRouter = Router();
 
@@ -26,7 +25,7 @@ profileRouter.post(
 
 profileRouter.get(
   '/me/notifications',
-  validateRequest({ query: paginationQuerySchema }),
+  validateRequest({ query: profileNotificationsQuerySchema }),
   asyncHandler(profileController.listMyNotifications),
 );
 

@@ -40,3 +40,15 @@ export const generateAssessmentSchema = z
     authorizeDuplicate: z.boolean().default(false),
   })
   .strict();
+
+export const adminAssessmentsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  search: z.string().trim().max(120).optional(),
+  status: z.enum(['unpaid', 'partially_paid', 'paid', 'overdue', 'cancelled']).optional(),
+  financialYear: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{4}$/, 'Financial year must match YYYY-YYYY')
+    .optional(),
+});

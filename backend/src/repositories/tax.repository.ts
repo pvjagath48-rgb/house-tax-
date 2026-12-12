@@ -167,17 +167,38 @@ export const taxRepository = {
 
   async listAllAssessments(
     client: SupabaseClient,
-    params: { page: number; limit: number },
+    params: {
+      page: number;
+      limit: number;
+      search?: string;
+      status?: string;
+      financialYear?: string;
+    },
   ): Promise<{ items: TaxAssessmentRecord[]; total: number }> {
     const from = (params.page - 1) * params.limit;
     const to = from + params.limit - 1;
 
-    const { data, error, count } = await client
+    let query = client
       .from('tax_assessments')
       .select('*', { count: 'exact' })
       .order('created_at', { ascending: false })
-      .range(from, to)
-      .returns<TaxAssessmentRecord[]>();
+      .range(from, to);
+
+    if (params.status) {
+      query = query.eq('status', params.status);
+    }
+    if (params.financialYear) {
+      query = query.eq('financial_year', params.financialYear);
+    }
+    if (params.search) {
+      const sanitized = params.search.replace(/[,()%]/g, '').trim();
+      if (sanitized) {
+        const term = `%${sanitized}%`;
+        query = query.ilike('assessment_number', term);
+      }
+    }
+
+    const { data, error, count } = await query.returns<TaxAssessmentRecord[]>();
 
     if (error) throw mapDatabaseError(error, 'Failed to list assessments');
     return { items: data ?? [], total: count ?? 0 };

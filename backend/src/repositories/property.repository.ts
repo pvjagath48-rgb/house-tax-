@@ -95,10 +95,13 @@ export const propertyRepository = {
     if (params.verificationStatus)
       query = query.eq('verification_status', params.verificationStatus);
     if (params.search) {
-      const term = `%${params.search}%`;
-      query = query.or(
-        `property_number.ilike.${term},address_line.ilike.${term},city.ilike.${term}`,
-      );
+      const sanitized = params.search.replace(/[,()]/g, ' ').trim();
+      if (sanitized) {
+        const term = `%${sanitized}%`;
+        query = query.or(
+          `property_number.ilike.${term},address_line.ilike.${term},city.ilike.${term}`,
+        );
+      }
     }
 
     const { data, error, count } = await query.returns<PropertyRecord[]>();

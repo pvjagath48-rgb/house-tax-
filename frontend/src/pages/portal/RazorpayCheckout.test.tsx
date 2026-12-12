@@ -67,7 +67,7 @@ const SAMPLE_ASSESSMENT = {
   updated_at: '2026-03-01T00:00:00Z',
 };
 
-function renderPayments(razorpayEnabled: boolean) {
+function renderPayments(razorpayEnabled: boolean, simulatedPaymentsEnabled = true) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   setStoredSession({ accessToken: 'tok-rzp', refreshToken: 'ref-rzp' });
 
@@ -89,7 +89,7 @@ function renderPayments(razorpayEnabled: boolean) {
             razorpayMode: 'test',
             keyId: razorpayEnabled ? 'rzp_test_public_123' : null,
             webhookConfigured: razorpayEnabled,
-            simulatedPaymentsEnabled: true,
+            simulatedPaymentsEnabled,
             warnings: [],
           },
           meta: {},
@@ -310,5 +310,20 @@ describe('Phase 9 Razorpay Checkout UI Flow', () => {
 
     expect(await screen.findByText(/Razorpay Gateway Keys Not Configured/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Pay Now' })).toBeDisabled();
+  });
+
+  it('defaults Payment Mode to razorpay when both Razorpay and simulated mode are disabled and encodes amount in UPI QR', async () => {
+    renderPayments(false, false);
+
+    const modeSelect = (await screen.findByLabelText(/Payment Mode/i)) as HTMLSelectElement;
+    await waitFor(() => {
+      expect(modeSelect.value).toBe('razorpay');
+    });
+    expect(screen.getByRole('button', { name: 'Pay Now' })).toBeDisabled();
+
+    fireEvent.change(modeSelect, { target: { value: 'upi' } });
+    const qrImg = (await screen.findByAltText(/UPI QR code/i)) as HTMLImageElement;
+    expect(decodeURIComponent(qrImg.src)).toContain('am=3500.00');
+    expect(decodeURIComponent(qrImg.src)).toContain('ASSESS-2026-RZP1');
   });
 });

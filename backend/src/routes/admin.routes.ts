@@ -7,8 +7,11 @@ import { taxController } from '../controllers/tax.controller.js';
 import { authenticateUser, requireAdmin, requireSuperAdmin } from '../middleware/auth.js';
 import { asyncHandler, validateRequest } from '../middleware/validate.js';
 import {
+  adminActivityLogsQuerySchema,
+  adminCitizensQuerySchema,
   adminDefaultersQuerySchema,
   adminPaymentsQuerySchema,
+  adminSystemNotificationsQuerySchema,
   createWardSchema,
   sendAdminNotificationSchema,
   toggleCitizenStatusSchema,
@@ -24,7 +27,7 @@ import {
   adminCommunicationsQuerySchema,
   sendAnnouncementSchema,
 } from '../validators/communication.validator.js';
-import { paginationQuerySchema, uuidParamSchema } from '../validators/common.validator.js';
+import { uuidParamSchema } from '../validators/common.validator.js';
 import { dashboardFilterSchema } from '../validators/payment.validator.js';
 import {
   adminPropertiesQuerySchema,
@@ -36,6 +39,7 @@ import {
   listReportJobsQuerySchema,
 } from '../validators/report.validator.js';
 import {
+  adminAssessmentsQuerySchema,
   createTaxRuleSchema,
   generateAssessmentSchema,
   updateTaxRuleSchema,
@@ -68,7 +72,7 @@ adminRouter.patch(
 );
 adminRouter.get(
   '/citizens',
-  validateRequest({ query: paginationQuerySchema }),
+  validateRequest({ query: adminCitizensQuerySchema }),
   asyncHandler(adminController.listCitizens),
 );
 adminRouter.get(
@@ -118,7 +122,7 @@ adminRouter.post(
 );
 adminRouter.get(
   '/assessments',
-  validateRequest({ query: paginationQuerySchema }),
+  validateRequest({ query: adminAssessmentsQuerySchema }),
   asyncHandler(taxController.adminListAssessments),
 );
 adminRouter.get(
@@ -196,7 +200,7 @@ adminRouter.delete(
 );
 adminRouter.get(
   '/notifications',
-  validateRequest({ query: paginationQuerySchema }),
+  validateRequest({ query: adminSystemNotificationsQuerySchema }),
   asyncHandler(adminManagementController.listNotifications),
 );
 adminRouter.post(
@@ -308,7 +312,7 @@ adminRouter.get(
 );
 adminRouter.get(
   '/dashboard/recent-activity',
-  validateRequest({ query: paginationQuerySchema }),
+  validateRequest({ query: adminActivityLogsQuerySchema }),
   asyncHandler(adminController.dashboardRecentActivity),
 );
 

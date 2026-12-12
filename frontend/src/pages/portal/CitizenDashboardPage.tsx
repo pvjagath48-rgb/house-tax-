@@ -80,12 +80,16 @@ export function CitizenDashboardPage() {
   const approvedCount = properties.filter((p) => p.verification_status === 'approved').length;
   const pendingCount = properties.filter((p) => p.verification_status === 'pending').length;
 
-  const totalAssessed = assessments.reduce((sum, a) => sum + Number(a.total_payable), 0);
-  const totalPaid = assessments.reduce((sum, a) => sum + Number(a.amount_paid), 0);
-  const totalOutstanding = assessments.reduce((sum, a) => sum + Number(a.outstanding_amount), 0);
+  const activeAssessments = assessments.filter((a) => a.status !== 'cancelled');
+  const totalAssessed = activeAssessments.reduce((sum, a) => sum + Number(a.total_payable), 0);
+  const totalPaid = activeAssessments.reduce((sum, a) => sum + Number(a.amount_paid), 0);
+  const totalOutstanding = activeAssessments.reduce(
+    (sum, a) => sum + Number(a.outstanding_amount),
+    0,
+  );
 
-  const upcomingDues = assessments
-    .filter((a) => Number(a.outstanding_amount) > 0 && a.status !== 'cancelled')
+  const upcomingDues = activeAssessments
+    .filter((a) => Number(a.outstanding_amount) > 0)
     .sort((a, b) => a.due_date.localeCompare(b.due_date));
 
   const nextDueDate = upcomingDues[0]?.due_date ?? null;
@@ -93,7 +97,7 @@ export function CitizenDashboardPage() {
   const propertyMap = new Map(properties.map((p) => [p.id, p]));
   const assessmentMap = new Map(assessments.map((a) => [a.id, a]));
 
-  const chartData = assessments.slice(0, 6).map((a) => ({
+  const chartData = activeAssessments.slice(0, 6).map((a) => ({
     year: a.financial_year,
     assessed: Number(a.total_payable),
     paid: Number(a.amount_paid),

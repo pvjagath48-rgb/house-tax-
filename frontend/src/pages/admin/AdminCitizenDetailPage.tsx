@@ -56,11 +56,15 @@ export function AdminCitizenDetailPage() {
 
   const approvedCount = properties.filter((p) => p.verification_status === 'approved').length;
   const pendingCount = properties.filter((p) => p.verification_status === 'pending').length;
-  const totalAssessed = assessments.reduce((sum, a) => sum + Number(a.total_payable), 0);
+  const activeAssessments = assessments.filter((a) => a.status !== 'cancelled');
+  const totalAssessed = activeAssessments.reduce((sum, a) => sum + Number(a.total_payable), 0);
   const totalPaid = payments
     .filter((p) => p.status === 'verified')
     .reduce((sum, p) => sum + Number(p.amount), 0);
-  const outstandingAmount = assessments.reduce((sum, a) => sum + Number(a.outstanding_amount), 0);
+  const outstandingAmount = activeAssessments.reduce(
+    (sum, a) => sum + Number(a.outstanding_amount),
+    0,
+  );
 
   return (
     <AdminLayout

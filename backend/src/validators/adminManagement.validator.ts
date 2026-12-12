@@ -21,7 +21,17 @@ export const adminPaymentsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
   search: z.string().trim().max(120).optional(),
-  status: z.enum(['created', 'pending', 'verified', 'failed', 'refunded']).optional(),
+  status: z
+    .enum([
+      'created',
+      'pending',
+      'authorized',
+      'verified',
+      'failed',
+      'refunded',
+      'partially_refunded',
+    ])
+    .optional(),
   provider: z.enum(['razorpay', 'simulated']).optional(),
   from: z
     .string()
@@ -102,3 +112,34 @@ export const updateUserRoleSchema = z
     role: z.enum(['citizen', 'admin', 'super_admin']),
   })
   .strict();
+
+export const adminCitizensQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  search: z.string().trim().max(120).optional(),
+  wardId: z.string().uuid().optional(),
+  isActive: z.enum(['true', 'false']).optional(),
+});
+
+export const adminSystemNotificationsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  search: z.string().trim().max(120).optional(),
+  type: z.string().trim().max(64).optional(),
+});
+
+export const adminActivityLogsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  action: z.string().trim().max(100).optional(),
+  actorId: z.string().uuid().optional(),
+  search: z.string().trim().max(120).optional(),
+  from: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD')
+    .optional(),
+  to: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD')
+    .optional(),
+});

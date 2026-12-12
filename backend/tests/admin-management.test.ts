@@ -257,4 +257,146 @@ describe('Phase 8 Admin Management, RBAC, Wards, Reports & Super Admin Settings'
     expect(notifyRes.status).toBe(201);
     expect(notifyRes.body.data.sentCount).toBe(1);
   });
+
+  it('preserves admin & profile query filters without Zod stripping and checks non-existent ward delete', async () => {
+    const citizenA = mock.seedUser('citizen', 'warda@example.com');
+    const citizenB = mock.seedUser('citizen', 'wardb@example.com');
+    const admin = mock.seedUser('admin', 'admin@example.com');
+
+    // Assign citizenA to WARD_ID and deactivate citizenB
+    const profileA = mock.db.profiles.find((p) => p.id === citizenA.id)!;
+    profileA.ward_id = WARD_ID;
+    const profileB = mock.db.profiles.find((p) => p.id === citizenB.id)!;
+    profileB.is_active = false;
+
+    const byWard = await request(app)
+      .get(`/api/admin/citizens?wardId=${WARD_ID}`)
+      .set('Authorization', `Bearer ${admin.token}`);
+    expect(byWard.status).toBe(200);
+    expect(byWard.body.data).toHaveLength(1);
+    expect(byWard.body.data[0].id).toBe(citizenA.id);
+
+    const byInactive = await request(app)
+      .get('/api/admin/citizens?isActive=false')
+      .set('Authorization', `Bearer ${admin.token}`);
+    expect(byInactive.status).toBe(200);
+    expect(byInactive.body.data).toHaveLength(1);
+    expect(byInactive.body.data[0].id).toBe(citizenB.id);
+
+    // Comma/parenthesis search sanitization does not break PostgREST .or()
+    const specialSearch = await request(app)
+      .get('/api/admin/citizens?search=warda,(test)')
+      .set('Authorization', `Bearer ${admin.token}`);
+    expect(specialSearch.status).toBe(200);
+
+    // Admin activity logs keep action/from/to filters
+    mock.db.admin_activity_logs.push(
+      {
+        id: 'log-1',
+        actor_id: admin.id,
+        action: 'ward.create',
+        entity_type: 'ward',
+        entity_id: WARD_ID,
+        details: {},
+        created_at: '2026-04-10T10:00:00.000Z',
+      },
+      {
+        id: 'log-2',
+        actor_id: admin.id,
+        action: 'property.approve',
+        entity_type: 'property',
+        entity_id: 'prop-1',
+        details: {},
+        created_at: '2026-01-05T10:00:00.000Z',
+      },
+    );
+
+    const logsRes = await request(app)
+      .get('/api/admin/dashboard/recent-activity?action=ward.create&from=2026-04-01&to=2026-04-30')
+      .set('Authorization', `Bearer ${admin.token}`);
+    expect(logsRes.status).toBe(200);
+    expect(logsRes.body.data).toHaveLength(1);
+    expect(logsRes.body.data[0].action).toBe('ward.create');
+
+    // Admin notifications filter by type & profile notifications filter by unreadOnly
+    mock.db.notifications.push(
+      {
+        id: 'notif-1',
+        user_id: citizenA.id,
+        type: 'payment_reminder',
+        category: 'reminder',
+        title: 'Due Reminder',
+        message: 'Pay now',
+        is_read: false,
+        created_at: '2026-04-10T10:00:00.000Z',
+      },
+      {
+        id: 'notif-2',
+        user_id: citizenA.id,
+        type: 'system_announcement',
+        category: 'system',
+        title: 'System Maintenance',
+        message: 'Scheduled window',
+        is_read: true,
+        created_at: '2026-04-09T10:00:00.000Z',
+      },
+    );
+
+    const adminNotifRes = await request(app)
+      .get('/api/admin/notifications?type=payment_reminder')
+      .set('Authorization', `Bearer ${admin.token}`);
+    expect(adminNotifRes.status).toBe(200);
+    expect(adminNotifRes.body.data).toHaveLength(1);
+    expect(adminNotifRes.body.data[0].id).toBe('notif-1');
+
+    const unreadRes = await request(app)
+      .get('/api/profiles/me/notifications?unreadOnly=true')
+      .set('Authorization', `Bearer ${citizenA.token}`);
+    expect(unreadRes.status).toBe(200);
+    expect(unreadRes.body.data).toHaveLength(1);
+    expect(unreadRes.body.data[0].id).toBe('notif-1');
+
+    // Admin assessments filter by search, status, financialYear
+    mock.db.tax_assessments.push(
+      {
+        id: 'a-1',
+        assessment_number: 'ASSESS-2026-ALPHA',
+        property_id: 'p-1',
+        owner_id: citizenA.id,
+        financial_year: '2026-2027',
+        status: 'unpaid',
+        total_payable: 2500,
+        amount_paid: 0,
+        outstanding_amount: 2500,
+        due_date: '2026-12-31',
+        created_at: '2026-04-01T00:00:00.000Z',
+      },
+      {
+        id: 'a-2',
+        assessment_number: 'ASSESS-2025-BETA',
+        property_id: 'p-1',
+        owner_id: citizenA.id,
+        financial_year: '2025-2026',
+        status: 'paid',
+        total_payable: 2000,
+        amount_paid: 2000,
+        outstanding_amount: 0,
+        due_date: '2025-12-31',
+        created_at: '2025-04-01T00:00:00.000Z',
+      },
+    );
+
+    const assessRes = await request(app)
+      .get('/api/admin/assessments?search=ALPHA&status=unpaid&financialYear=2026-2027')
+      .set('Authorization', `Bearer ${admin.token}`);
+    expect(assessRes.status).toBe(200);
+    expect(assessRes.body.data).toHaveLength(1);
+    expect(assessRes.body.data[0].assessment_number).toBe('ASSESS-2026-ALPHA');
+
+    // Deleting non-existent ward returns 404
+    const missingWardDel = await request(app)
+      .delete('/api/admin/wards/99999999-9999-4999-8999-999999999999')
+      .set('Authorization', `Bearer ${admin.token}`);
+    expect(missingWardDel.status).toBe(404);
+  });
 });

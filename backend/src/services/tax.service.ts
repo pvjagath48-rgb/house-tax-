@@ -523,7 +523,13 @@ export const taxService = {
     return result;
   },
 
-  async adminListAssessments(params: { page: number; limit: number }) {
+  async adminListAssessments(params: {
+    page: number;
+    limit: number;
+    search?: string;
+    status?: string;
+    financialYear?: string;
+  }) {
     const adminClient = getSupabaseAdminClient();
     return taxRepository.listAllAssessments(adminClient, params);
   },

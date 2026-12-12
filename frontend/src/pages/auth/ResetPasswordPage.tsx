@@ -32,8 +32,9 @@ export function ResetPasswordPage() {
 
   const recoveryToken = useMemo(() => {
     const hash = window.location.hash.replace(/^#/, '');
-    const params = new URLSearchParams(hash);
-    return params.get('access_token') ?? undefined;
+    const hashParams = new URLSearchParams(hash);
+    const searchParams = new URLSearchParams(window.location.search);
+    return hashParams.get('access_token') ?? searchParams.get('access_token') ?? undefined;
   }, []);
 
   const {
@@ -77,6 +78,13 @@ export function ResetPasswordPage() {
       }
     >
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+        {!recoveryToken && (
+          <Alert
+            tone="warning"
+            title="Recovery Link Required"
+            description="Open this page from the password reset link sent to your email, or request a new recovery link if yours has expired."
+          />
+        )}
         {error && <Alert tone="error" title="Reset Failed" description={error} />}
         <Input
           label="New Password"

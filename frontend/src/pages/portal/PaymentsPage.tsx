@@ -22,7 +22,6 @@ import { loadRazorpayCheckoutScript } from '../../utils/razorpay';
 
 export function PaymentsPage() {
   const upiId = 'pvjagath48@okicici';
-  const upiQrUrl = `https://quickchart.io/qr?size=320&margin=2&text=${encodeURIComponent(`upi://pay?pa=${upiId}&pn=Jagath%20Gowda&cu=INR`)}`;
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -62,8 +61,10 @@ export function PaymentsPage() {
     if (!modeInitialized && gatewayConfigQuery.data) {
       if (gatewayConfigQuery.data.razorpayEnabled) {
         setMode('razorpay');
-      } else if (gatewayConfigQuery.data.simulatedPaymentsEnabled) {
+      } else if (gatewayConfigQuery.data.simulatedPaymentsEnabled !== false) {
         setMode('simulated');
+      } else {
+        setMode('razorpay');
       }
       setModeInitialized(true);
     }
@@ -92,6 +93,19 @@ export function PaymentsPage() {
   const selectedProperty = selectedAssessment
     ? propertyMap.get(selectedAssessment.property_id)
     : undefined;
+  const upiUri = useMemo(() => {
+    const params = new URLSearchParams({
+      pa: upiId,
+      pn: 'Jagath Gowda',
+      cu: 'INR',
+    });
+    if (selectedAssessment) {
+      params.set('am', Number(selectedAssessment.outstanding_amount).toFixed(2));
+      params.set('tn', `NIVARA ${selectedAssessment.assessment_number}`);
+    }
+    return `upi://pay?${params.toString()}`;
+  }, [upiId, selectedAssessment]);
+  const upiQrUrl = `https://quickchart.io/qr?size=320&margin=2&text=${encodeURIComponent(upiUri)}`;
 
   const verifyMutation = useMutation({
     mutationFn: (payload: {

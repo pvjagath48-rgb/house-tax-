@@ -322,7 +322,13 @@ export const adminService = {
 
   // Assessments
   async listAssessments(
-    params: { page?: number; limit?: number; search?: string } = {},
+    params: {
+      page?: number;
+      limit?: number;
+      search?: string;
+      status?: string;
+      financialYear?: string;
+    } = {},
     signal?: AbortSignal,
   ) {
     return apiRequest<TaxAssessment[], PaginationMeta>(`/admin/assessments${toQuery(params)}`, {

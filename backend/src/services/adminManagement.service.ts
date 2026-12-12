@@ -407,8 +407,15 @@ export const adminManagementService = {
       throw new ConflictError('Cannot delete a ward referenced by existing properties');
     }
 
-    const { error } = await adminClient.from('wards').delete().eq('id', wardId);
+    const { data: deletedRows, error } = await adminClient
+      .from('wards')
+      .delete()
+      .eq('id', wardId)
+      .select('id');
     if (error) throw mapDatabaseError(error, 'Failed to delete ward');
+    if (!deletedRows || deletedRows.length === 0) {
+      throw new NotFoundError('Ward not found');
+    }
 
     await auditRepository.record(adminClient, {
       actorId: actor.id,
