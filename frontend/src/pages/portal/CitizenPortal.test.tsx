@@ -280,11 +280,21 @@ describe('NIVARA Citizen Portal Flows (Phase 7)', () => {
     fireEvent.change(screen.getByLabelText(/Email Address/i), {
       target: { value: 'ananya@example.com' },
     });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/Phone Number/i)).toBeInTheDocument();
+    });
     fireEvent.change(screen.getByLabelText(/Phone Number/i), {
       target: { value: '+91 9876543210' },
     });
     fireEvent.change(screen.getByLabelText(/Residential Address/i), {
       target: { value: '42 Emerald Way' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/^Password/i)).toBeInTheDocument();
     });
     fireEvent.change(screen.getByLabelText(/^Password/i), { target: { value: 'ValidPass123' } });
     fireEvent.change(screen.getByLabelText(/Confirm Password/i), {

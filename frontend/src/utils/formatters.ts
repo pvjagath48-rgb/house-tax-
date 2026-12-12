@@ -1,3 +1,5 @@
+import { scrollWithLenis } from '../animations/lenis';
+
 export function formatInteger(value: number): string {
   return new Intl.NumberFormat('en-IN').format(value);
 }
@@ -24,6 +26,10 @@ export function scrollToSectionById(sectionId: string, reducedMotion = false): b
   const cleanId = sectionId.replace(/^#/, '');
   const target = document.getElementById(cleanId);
   if (!target) return false;
+
+  if (scrollWithLenis(target, reducedMotion)) {
+    return true;
+  }
 
   if (typeof target.scrollIntoView === 'function') {
     target.scrollIntoView({

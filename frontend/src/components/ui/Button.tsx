@@ -1,6 +1,6 @@
-import { motion, type HTMLMotionProps } from 'framer-motion';
+import { motion, useMotionValue, useSpring, type HTMLMotionProps } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
-import { forwardRef, type ReactNode } from 'react';
+import { forwardRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { cn } from '../../utils/cn';
 
@@ -14,16 +14,17 @@ export interface BaseButtonProps extends Omit<HTMLMotionProps<'button'>, 'childr
   leftIcon?: ReactNode;
   rightIcon?: ReactNode;
   fullWidth?: boolean;
+  magnetic?: boolean;
   children?: ReactNode;
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-[var(--color-emerald-primary)] text-[var(--color-text-inverse)] border border-transparent hover:bg-[#19f09c] hover:shadow-[var(--shadow-emerald-glow)]',
+    'bg-[var(--color-lime)] text-[#071008] border border-transparent hover:bg-[#ddff79] hover:shadow-[0_12px_32px_rgba(201,255,74,0.18)]',
   secondary:
-    'bg-[var(--color-surface-elevated)] text-[var(--color-text-primary)] border border-[var(--color-border)] hover:border-[var(--color-border-strong)] hover:bg-[#1b2620]',
+    'bg-[var(--color-surface-elevated)] text-[var(--color-metal-light)] border border-white/15 hover:border-white/30 hover:bg-[#1b2620]',
   outline:
-    'bg-transparent text-[var(--color-text-primary)] border border-[var(--color-border-strong)] hover:border-[var(--color-emerald-primary)] hover:text-[var(--color-emerald-primary)]',
+    'bg-transparent text-[var(--color-text-primary)] border border-white/25 hover:border-[var(--color-lime)] hover:text-[var(--color-lime)]',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -41,8 +42,12 @@ export const Button = forwardRef<HTMLButtonElement, BaseButtonProps>(function Bu
     leftIcon,
     rightIcon,
     fullWidth = false,
+    magnetic = true,
     className,
     type = 'button',
+    style,
+    onPointerMove,
+    onPointerLeave,
     children,
     ...rest
   },
@@ -51,17 +56,48 @@ export const Button = forwardRef<HTMLButtonElement, BaseButtonProps>(function Bu
   const reducedMotion = useReducedMotion();
   const isDisabled = Boolean(disabled || loading);
 
+  const rawX = useMotionValue(0);
+  const rawY = useMotionValue(0);
+  const springX = useSpring(rawX, { stiffness: 320, damping: 24, mass: 0.25 });
+  const springY = useSpring(rawY, { stiffness: 320, damping: 24, mass: 0.25 });
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    onPointerMove?.(event);
+    if (!magnetic || reducedMotion || isDisabled || event.pointerType === 'touch') return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const relX = (event.clientX - rect.left) / rect.width - 0.5;
+    const relY = (event.clientY - rect.top) / rect.height - 0.5;
+    rawX.set(Math.max(-6, Math.min(6, relX * 12)));
+    rawY.set(Math.max(-5, Math.min(5, relY * 10)));
+  };
+
+  const handlePointerLeave = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    onPointerLeave?.(event);
+    rawX.set(0);
+    rawY.set(0);
+  };
+
   return (
     <motion.button
       ref={ref}
       type={type}
       disabled={isDisabled}
       aria-busy={loading || undefined}
+      data-magnetic={magnetic && !isDisabled ? 'true' : undefined}
+      data-cursor-label={rest['data-cursor-label' as keyof typeof rest] ?? 'OPEN'}
       whileHover={!isDisabled && !reducedMotion ? { y: -1 } : undefined}
       whileTap={!isDisabled && !reducedMotion ? { scale: 0.98 } : undefined}
       transition={{ duration: 0.16 }}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+      style={
+        magnetic && !reducedMotion && !isDisabled
+          ? { ...style, x: springX, y: springY }
+          : style
+      }
       className={cn(
-        'type-label inline-flex cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-md)] transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50',
+        'type-label inline-flex cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-sm)] transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50',
         VARIANT_CLASSES[variant],
         SIZE_CLASSES[size],
         fullWidth && 'w-full',

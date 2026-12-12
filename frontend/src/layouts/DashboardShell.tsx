@@ -29,7 +29,7 @@ export function DashboardShell({
   const [collapsed, setCollapsed] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-[var(--color-bg-primary)] text-[var(--color-text-primary)]">
+    <div className="relative flex min-h-screen bg-[var(--color-bg-primary)] text-[var(--color-text-primary)]">
       <div className="hidden lg:block lg:shrink-0">
         <div className="sticky top-0 h-screen">
           <Sidebar
@@ -58,8 +58,13 @@ export function DashboardShell({
         />
       </Drawer>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-[var(--z-sticky)] flex h-[var(--navbar-height)] items-center justify-between gap-4 border-b border-[var(--color-border)] bg-[var(--color-bg-primary)]/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+      <div className="relative flex min-w-0 flex-1 flex-col">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="nivara-grid-bg absolute inset-0 opacity-20" />
+          <div className="absolute -top-28 right-12 h-72 w-72 rounded-full bg-[var(--color-emerald-primary)]/7 blur-[120px]" />
+        </div>
+
+        <header className="sticky top-0 z-[var(--z-sticky)] flex h-[var(--navbar-height)] items-center justify-between gap-4 border-b border-white/10 bg-[#050706]/82 px-4 shadow-[0_8px_32px_rgba(0,0,0,0.28)] backdrop-blur-2xl sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <IconButton
               variant="outline"
@@ -73,7 +78,7 @@ export function DashboardShell({
           {headerActions && <div className="flex shrink-0 items-center gap-3">{headerActions}</div>}
         </header>
 
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
+        <main className="relative z-10 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
       </div>
     </div>
   );

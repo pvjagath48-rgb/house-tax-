@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { revealOnScroll } from '../../animations/gsap';
+import { revealImageFrame, revealMaskedText, revealOnScroll } from '../../animations/gsap';
 import { PageContainer, Section } from '../layout/PageContainer';
 
 export function VisionSection() {
@@ -11,7 +11,18 @@ export function VisionSection() {
       trigger: sectionRef.current,
       stagger: 0.12,
     });
-    return () => ctx?.revert();
+    const maskCtx = revealMaskedText(sectionRef.current.querySelectorAll('.vision-mask'), {
+      trigger: sectionRef.current,
+      stagger: 0.1,
+    });
+    const imageCtx = revealImageFrame(sectionRef.current.querySelectorAll('.vision-frame'), {
+      trigger: sectionRef.current,
+    });
+    return () => {
+      ctx?.revert();
+      maskCtx?.revert();
+      imageCtx?.revert();
+    };
   }, []);
 
   return (
@@ -25,8 +36,12 @@ export function VisionSection() {
             <p className="vision-reveal type-caption font-semibold tracking-[0.2em] text-[var(--color-emerald-primary)] uppercase">
               01 / THE VISION
             </p>
-            <h2 className="vision-reveal type-h1 text-[var(--color-text-primary)]">
-              A BETTER WAY TO MANAGE WHAT MATTERS.
+            <h2 className="type-h1 text-[var(--color-text-primary)]">
+              <span className="text-mask">
+                <span className="vision-mask text-mask-inner">
+                  A BETTER WAY TO MANAGE WHAT MATTERS.
+                </span>
+              </span>
             </h2>
             <p className="vision-reveal type-body-lg text-[var(--color-text-secondary)]">
               Property taxation should be simple, transparent and accessible. NIVARA brings property
@@ -49,7 +64,7 @@ export function VisionSection() {
             </div>
           </div>
 
-          <div className="vision-reveal lg:col-span-6">
+          <div className="vision-frame lg:col-span-6">
             <div className="overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border-strong)] bg-[var(--color-surface)] shadow-[var(--shadow-elevated)]">
               <img
                 src="/images/vision-architecture.svg"

@@ -12,6 +12,19 @@
     overflow-x: clip;
   }
 
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+
+  html.lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+
+  .lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
+  }
+
   body {
     margin: 0;
     min-height: 100vh;
@@ -120,6 +133,29 @@
   background-size: 48px 48px;
 }
 
+.nivara-contour-bg {
+  background-image:
+    linear-gradient(122deg, transparent 0 48%, rgba(201, 255, 74, 0.08) 48.2%, transparent 48.5%),
+    linear-gradient(58deg, transparent 0 64%, rgba(216, 224, 220, 0.06) 64.2%, transparent 64.5%),
+    repeating-radial-gradient(ellipse at 70% 40%, transparent 0 34px, rgba(255, 255, 255, 0.045) 35px 36px, transparent 37px 72px);
+  mask-image: linear-gradient(90deg, transparent, black 30%, black 76%, transparent);
+}
+
+.editorial-rule {
+  height: 1px;
+  background: linear-gradient(90deg, var(--color-lime), rgba(255, 255, 255, 0.12), transparent);
+}
+
+.text-mask {
+  display: block;
+  overflow: hidden;
+}
+
+.text-mask-inner {
+  display: block;
+  will-change: transform, opacity;
+}
+
 .cinematic-3d,
 .cinematic-3d-fallback {
   width: 100%;
@@ -173,17 +209,16 @@
 
 .hero-architecture {
   position: absolute;
-  right: -3%;
-  bottom: -8%;
-  width: min(58vw, 820px);
-  height: 82%;
-  perspective: 1000px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  perspective: 1200px;
   transform-style: preserve-3d;
   --scene-x: 0deg;
   --scene-y: 0deg;
   transform: rotateX(var(--scene-y)) rotateY(var(--scene-x)) translateZ(0);
   transition: transform 700ms var(--ease-out-expo);
-  filter: drop-shadow(0 30px 70px rgba(0, 229, 138, 0.09));
+  filter: drop-shadow(0 30px 70px rgba(0, 229, 138, 0.12));
 }
 
 .hero-architecture .cinematic-3d {
@@ -415,14 +450,14 @@
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(90deg, rgba(5, 7, 6, 0.96) 0%, rgba(5, 7, 6, 0.7) 44%, transparent 74%),
-    radial-gradient(circle at 72% 48%, transparent 0 18%, rgba(5, 7, 6, 0.22) 58%, rgba(5, 7, 6, 0.82) 100%);
+    linear-gradient(90deg, rgba(5, 7, 6, 0.72) 0%, rgba(5, 7, 6, 0.25) 38%, transparent 64%),
+    radial-gradient(circle at 68% 48%, transparent 0 32%, rgba(5, 7, 6, 0.45) 100%);
 }
 
 @media (max-width: 767px) {
   .cinematic-3d,
   .hero-bg-layer > div:nth-child(2) {
-    opacity: 0.72;
+    opacity: 0.78;
   }
 
   .cinematic-3d-fallback-core {
@@ -430,11 +465,10 @@
   }
 
   .hero-architecture {
-    right: -28%;
-    bottom: -3%;
-    width: 108%;
-    height: 58%;
-    opacity: 0.44;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0.65;
   }
 }
 

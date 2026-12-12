@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { initLenisSmoothScroll } from '../animations/lenis';
+import { AssessmentPaymentShowcase } from '../components/landing/AssessmentPaymentShowcase';
 import { AudienceSection } from '../components/landing/AudienceSection';
 import { FeaturesSection } from '../components/landing/FeaturesSection';
 import { FinalCtaSection } from '../components/landing/FinalCtaSection';
@@ -7,6 +9,7 @@ import { HeroSection } from '../components/landing/HeroSection';
 import { LandingFooter } from '../components/landing/LandingFooter';
 import { ProcessSection } from '../components/landing/ProcessSection';
 import { StatisticsSection } from '../components/landing/StatisticsSection';
+import { ScrollStorySection } from '../components/landing/ScrollStorySection';
 import { TransformationSection } from '../components/landing/TransformationSection';
 import { VisionSection } from '../components/landing/VisionSection';
 import { OutlineButton, PrimaryButton } from '../components/ui/Button';
@@ -22,6 +25,11 @@ export function LandingPage() {
   const location = useLocation();
   const reducedMotion = useReducedMotion();
   const [activeSection, setActiveSection] = useState<string>('home');
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    return initLenisSmoothScroll();
+  }, [reducedMotion]);
 
   useEffect(() => {
     if (location.hash) {
@@ -70,9 +78,11 @@ export function LandingPage() {
       footerContent={<LandingFooter />}
     >
       <HeroSection />
+      <ScrollStorySection />
       <VisionSection />
       <StatisticsSection />
       <FeaturesSection />
+      <AssessmentPaymentShowcase />
       <ProcessSection />
       <TransformationSection />
       <AudienceSection />

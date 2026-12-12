@@ -13,9 +13,9 @@ describe('NIVARA App Routing (Phase 7)', () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Offline'));
     render(<App />);
 
-    expect(screen.getByText('YOUR PROPERTY.')).toBeInTheDocument();
-    expect(screen.getByText('YOUR CITY.')).toBeInTheDocument();
-    expect(screen.getByText('YOUR NIVARA.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /NIVARA\s*YOUR PROPERTY\.\s*YOUR WORLD\./i })).toBeInTheDocument();
+    expect(screen.getAllByText('YOUR PROPERTY.').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('YOUR WORLD.')).toBeInTheDocument();
     expect(screen.getByText('01 / THE VISION')).toBeInTheDocument();
   });
 

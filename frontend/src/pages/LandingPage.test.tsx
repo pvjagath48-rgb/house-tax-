@@ -51,11 +51,15 @@ describe('NIVARA Landing Page', () => {
 
     expect(screen.getByText('THE NEXT GENERATION OF DIGITAL GOVERNANCE')).toBeInTheDocument();
     expect(screen.getByText('A BETTER WAY TO MANAGE WHAT MATTERS.')).toBeInTheDocument();
-    expect(screen.getByText('EVERYTHING. CONNECTED.')).toBeInTheDocument();
+    expect(screen.getByText(/EVERYTHING\. CONNECTED\./i)).toBeInTheDocument();
+    expect(screen.getByText('EVERY RUPEE')).toBeInTheDocument();
+    expect(screen.getByText('INSTANT')).toBeInTheDocument();
+    expect(screen.getByText('ARCHIVE')).toBeInTheDocument();
     expect(screen.getByText('FIVE STEPS. ONE SIMPLE EXPERIENCE.')).toBeInTheDocument();
     expect(screen.getByText('FROM PAPERWORK TO POSSIBILITY.')).toBeInTheDocument();
     expect(screen.getByText('06 / BUILT FOR EVERYONE')).toBeInTheDocument();
-    expect(screen.getByText('TO MANAGE EVERY PROPERTY.')).toBeInTheDocument();
+    expect(screen.getByText('YOUR CITY.')).toBeInTheDocument();
+    expect(screen.getByText('YOUR NIVARA.')).toBeInTheDocument();
     expect(screen.getByText(new RegExp(`${new Date().getFullYear()} NIVARA`))).toBeInTheDocument();
 
     await waitFor(() => {
@@ -150,7 +154,13 @@ describe('NIVARA Landing Page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'EXPLORE NIVARA' }));
     expect(scrollIntoViewMock).toHaveBeenCalled();
 
+    fireEvent.click(screen.getByRole('button', { name: /Windows & Glazing/i }));
+    expect(screen.getByRole('button', { name: /Property Boundaries/i })).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole('button', { name: 'Open navigation menu' }));
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    const navDialog = screen.getByRole('dialog');
+    expect(navDialog).toBeInTheDocument();
+    expect(screen.getByText('NAVIGATION DIRECTORY')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Close navigation menu' }));
   });
 });

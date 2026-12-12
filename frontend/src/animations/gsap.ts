@@ -137,9 +137,16 @@ export function createCinematicHeroTimeline(container: HTMLElement | null): gsap
     if (titleLines.length > 0) {
       tl.fromTo(
         titleLines,
-        { opacity: 0, y: 28 },
-        { opacity: 1, y: 0, duration: 0.75, stagger: 0.12, clearProps: 'transform' },
-        0.35,
+        { opacity: 0.01, yPercent: 108 },
+        {
+          opacity: 1,
+          yPercent: 0,
+          duration: 0.85,
+          stagger: 0.12,
+          ease: 'power4.out',
+          clearProps: 'transform',
+        },
+        0.3,
       );
     }
     if (subtitle) {
@@ -165,6 +172,90 @@ export function createCinematicHeroTimeline(container: HTMLElement | null): gsap
       });
     }
   }, container);
+}
+
+export function revealMaskedText(
+  targets: gsap.TweenTarget,
+  options?: {
+    trigger?: gsap.DOMTarget;
+    duration?: number;
+    stagger?: number;
+    start?: string;
+  },
+): gsap.Context | null {
+  if (!ensureGsapRegistered()) {
+    return null;
+  }
+  return gsap.context(() => {
+    if (prefersReducedMotionQuery()) {
+      gsap.set(targets, { yPercent: 0, opacity: 1, clearProps: 'transform' });
+      return;
+    }
+
+    gsap.fromTo(
+      targets,
+      { yPercent: 108, opacity: 0.01 },
+      {
+        yPercent: 0,
+        opacity: 1,
+        duration: options?.duration ?? 0.85,
+        stagger: options?.stagger ?? 0.1,
+        ease: 'power4.out',
+        clearProps: 'transform',
+        scrollTrigger: {
+          trigger: (options?.trigger ?? targets) as gsap.DOMTarget,
+          start: options?.start ?? 'top 86%',
+          once: true,
+        },
+      },
+    );
+  });
+}
+
+export function revealImageFrame(
+  targets: gsap.TweenTarget,
+  options?: {
+    trigger?: gsap.DOMTarget;
+    duration?: number;
+    start?: string;
+  },
+): gsap.Context | null {
+  if (!ensureGsapRegistered()) {
+    return null;
+  }
+  return gsap.context(() => {
+    if (prefersReducedMotionQuery()) {
+      gsap.set(targets, {
+        clipPath: 'inset(0% 0% 0% 0% round 20px)',
+        scale: 1,
+        opacity: 1,
+        clearProps: 'transform',
+      });
+      return;
+    }
+
+    gsap.fromTo(
+      targets,
+      {
+        clipPath: 'inset(10% 4% 10% 4% round 20px)',
+        scale: 1.06,
+        opacity: 0.4,
+      },
+      {
+        clipPath: 'inset(0% 0% 0% 0% round 20px)',
+        scale: 1,
+        opacity: 1,
+        duration: options?.duration ?? 1.05,
+        ease: 'power3.out',
+        clearProps: 'transform',
+        scrollTrigger: {
+          trigger: (options?.trigger ?? targets) as gsap.DOMTarget,
+          start: options?.start ?? 'top 84%',
+          once: true,
+        },
+      },
+    );
+  });
 }
 
 export function animateProgressLine(

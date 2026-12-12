@@ -1,13 +1,20 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { motion } from 'framer-motion';
 import { ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
+import {
+  getMotionProps,
+  staggerContainerVariants,
+  staggerItemVariants,
+} from '../../animations/motion';
 import { Alert } from '../../components/feedback/Alert';
 import { LoadingButton } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { useAuth } from '../../hooks/useAuth';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useToast } from '../../hooks/useToast';
 import { AuthLayout } from '../../layouts/AuthLayout';
 import { ApiError } from '../../services/api';
@@ -24,6 +31,7 @@ export function AdminLoginPage() {
   const { notify } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
+  const reducedMotion = useReducedMotion();
   const [serverError, setServerError] = useState<string | null>(null);
 
   const requestedFrom = (location.state as { from?: string } | null)?.from;
@@ -67,6 +75,7 @@ export function AdminLoginPage() {
 
   return (
     <AuthLayout
+      badge="RESTRICTED GOVERNANCE CONSOLE"
       title="Municipal Admin Console"
       subtitle="Authorized municipal administrators and Super Admins only. All actions are audited."
       footerNote={
@@ -78,36 +87,47 @@ export function AdminLoginPage() {
         </div>
       }
     >
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+      <motion.form
+        onSubmit={handleSubmit(onSubmit)}
+        noValidate
+        {...getMotionProps(reducedMotion, staggerContainerVariants)}
+        className="space-y-4"
+      >
         {serverError && (
           <Alert tone="error" title="Administrator Sign-in Denied" description={serverError} />
         )}
 
-        <Input
-          label="Administrator Email"
-          type="email"
-          autoComplete="email"
-          required
-          placeholder="admin@municipality.gov.in"
-          error={errors.email?.message}
-          {...register('email')}
-        />
+        <motion.div variants={staggerItemVariants}>
+          <Input
+            label="Administrator Email"
+            type="email"
+            autoComplete="email"
+            required
+            placeholder="admin@municipality.gov.in"
+            error={errors.email?.message}
+            {...register('email')}
+          />
+        </motion.div>
 
-        <Input
-          label="Password"
-          type="password"
-          autoComplete="current-password"
-          required
-          placeholder="Enter your password"
-          error={errors.password?.message}
-          {...register('password')}
-        />
+        <motion.div variants={staggerItemVariants}>
+          <Input
+            label="Password"
+            type="password"
+            autoComplete="current-password"
+            required
+            placeholder="Enter your password"
+            error={errors.password?.message}
+            {...register('password')}
+          />
+        </motion.div>
 
-        <LoadingButton type="submit" loading={isSubmitting} className="mt-2 w-full">
-          <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-          Sign In to Admin Console
-        </LoadingButton>
-      </form>
+        <motion.div variants={staggerItemVariants}>
+          <LoadingButton type="submit" loading={isSubmitting} className="mt-2 w-full">
+            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+            Sign In to Admin Console
+          </LoadingButton>
+        </motion.div>
+      </motion.form>
     </AuthLayout>
   );
 }

@@ -18,7 +18,7 @@ export interface NavbarProps {
 }
 
 export function Navbar({ items, actions, transparent = false, activeSection }: NavbarProps) {
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -49,13 +49,13 @@ export function Navbar({ items, actions, transparent = false, activeSection }: N
           'z-[var(--z-navbar)] w-full transition-all duration-300',
           transparent ? 'fixed top-0 right-0 left-0' : 'sticky top-0',
           solidHeader
-            ? 'border-b border-[var(--color-border)] bg-[var(--color-bg-primary)]/85 backdrop-blur-xl'
+            ? 'border-b border-white/10 bg-[#050706]/80 shadow-[0_12px_40px_rgba(0,0,0,0.28)] backdrop-blur-2xl'
             : 'border-b border-transparent bg-transparent',
         )}
       >
         <PageContainer
           className={cn(
-            'flex items-center justify-between gap-4 transition-[height] duration-300',
+            'relative flex items-center justify-between gap-4 transition-[height] duration-300',
             scrolled ? 'h-[3.85rem]' : 'h-[4.75rem]',
           )}
         >
@@ -63,7 +63,7 @@ export function Navbar({ items, actions, transparent = false, activeSection }: N
             <BrandMark size="sm" />
           </Link>
 
-          <nav aria-label="Primary navigation" className="hidden items-center gap-1 lg:flex">
+          <nav aria-label="Primary navigation" className="hidden items-center gap-0.5 lg:flex">
             {items.map((item) => {
               const isHash = item.to.startsWith('#');
               const isHashActive = isHash && activeSection === item.to.slice(1);
@@ -75,9 +75,9 @@ export function Navbar({ items, actions, transparent = false, activeSection }: N
                     href={item.to}
                     onClick={(e) => handleHashNavigation(e, item.to)}
                     className={cn(
-                      'relative rounded-[var(--radius-md)] px-3.5 py-2 text-sm font-medium transition-colors',
+                      'relative px-3 py-2 text-[11px] font-semibold tracking-[0.14em] uppercase transition-colors',
                       isHashActive
-                        ? 'text-[var(--color-emerald-primary)]'
+                        ? 'text-[var(--color-lime)]'
                         : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]',
                     )}
                   >
@@ -86,7 +86,7 @@ export function Navbar({ items, actions, transparent = false, activeSection }: N
                       <motion.span
                         layoutId="nivara-nav-indicator"
                         transition={{ duration: reducedMotion ? 0 : 0.25 }}
-                        className="absolute right-3.5 bottom-1 left-3.5 h-[2px] rounded-full bg-[var(--color-emerald-primary)]"
+                        className="absolute right-3 bottom-1 left-3 h-[2px] rounded-full bg-[var(--color-lime)]"
                       />
                     )}
                   </a>
@@ -99,9 +99,9 @@ export function Navbar({ items, actions, transparent = false, activeSection }: N
                   to={item.to}
                   className={({ isActive }) =>
                     cn(
-                      'relative rounded-[var(--radius-md)] px-3.5 py-2 text-sm font-medium transition-colors',
+                      'relative px-3 py-2 text-[11px] font-semibold tracking-[0.14em] uppercase transition-colors',
                       isActive
-                        ? 'text-[var(--color-emerald-primary)]'
+                        ? 'text-[var(--color-lime)]'
                         : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]',
                     )
                   }
@@ -112,22 +112,25 @@ export function Navbar({ items, actions, transparent = false, activeSection }: N
             })}
           </nav>
 
-          <div className="hidden items-center gap-3 lg:flex">{actions}</div>
+          <div className="flex items-center gap-2.5">
+            {actions && <div className="hidden items-center gap-2.5 lg:flex">{actions}</div>}
 
-          <IconButton
-            variant="outline"
-            aria-label="Open navigation menu"
-            aria-expanded={mobileOpen}
-            onClick={() => setMobileOpen(true)}
-            icon={<Menu className="h-5 w-5" aria-hidden="true" />}
-            className="lg:hidden"
-          />
+            <IconButton
+              variant="outline"
+              aria-label="Open navigation menu"
+              aria-expanded={menuOpen}
+              data-cursor-label="MENU"
+              onClick={() => setMenuOpen(true)}
+              icon={<Menu className="h-4 w-4" aria-hidden="true" />}
+              className="h-10 w-10 min-h-[40px] border-white/20 bg-white/[0.03] hover:border-[var(--color-lime)]"
+            />
+          </div>
         </PageContainer>
       </header>
 
       <MobileNavigation
-        open={mobileOpen}
-        onClose={() => setMobileOpen(false)}
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
         items={items}
         actions={actions}
         activeSection={activeSection}

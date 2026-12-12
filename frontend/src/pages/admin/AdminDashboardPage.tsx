@@ -1,17 +1,25 @@
 import { useQuery } from '@tanstack/react-query';
+import { motion } from 'framer-motion';
 import {
   Activity,
   ArrowRight,
+  BarChart3,
   Building2,
   CheckCircle2,
+  ClipboardCheck,
   Clock,
   CreditCard,
+  FileText,
   IndianRupee,
+  LineChart,
+  MapPin,
   Percent,
   Users,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { getMotionProps, slideUpVariants } from '../../animations/motion';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import {
   Area,
   AreaChart,
@@ -44,6 +52,7 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 export function AdminDashboardPage() {
+  const reducedMotion = useReducedMotion();
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const dateFilter = {
@@ -102,49 +111,120 @@ export function AdminDashboardPage() {
       breadcrumbs={[{ label: 'Admin Console', to: '/admin/dashboard' }, { label: 'Overview' }]}
     >
       <div className="space-y-8">
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <p className="type-caption font-semibold tracking-widest text-[var(--color-emerald-primary)] uppercase">
-              Municipal Command Center
-            </p>
-            <h1 className="type-h1 mt-1 text-[var(--color-text-primary)]">
-              Municipal Revenue &amp; Compliance Overview
-            </h1>
-            <p className="type-body-sm mt-1 text-[var(--color-text-secondary)]">
-              Live database telemetry across citizen registrations, property verifications, tax
-              assessments, and verified gateway settlements.
-            </p>
+        <motion.section
+          {...getMotionProps(reducedMotion, slideUpVariants)}
+          className="relative overflow-hidden rounded-[var(--radius-xl)] border border-white/12 bg-gradient-to-br from-[#0e1713]/95 via-[#090f0c]/90 to-[#060908]/95 p-6 shadow-[var(--shadow-elevated)] backdrop-blur-xl sm:p-8"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-20 -right-12 h-56 w-56 rounded-full bg-[var(--color-lime)]/8 blur-[90px]"
+          />
+          <div className="relative z-10 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p className="type-caption font-mono font-semibold tracking-[0.2em] text-[var(--color-lime)] uppercase">
+                Municipal Command Center
+              </p>
+              <h1 className="type-h1 mt-1.5 text-[var(--color-text-primary)]">
+                Municipal Revenue &amp; Compliance Overview
+              </h1>
+              <p className="type-body-sm mt-1.5 max-w-2xl text-[var(--color-text-secondary)]">
+                Live database telemetry across citizen registrations, property verifications, tax
+                assessments, and verified gateway settlements.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="w-40">
+                <Input
+                  label="From"
+                  type="date"
+                  value={fromDate}
+                  onChange={(e) => setFromDate(e.target.value)}
+                />
+              </div>
+              <div className="w-40">
+                <Input
+                  label="To"
+                  type="date"
+                  value={toDate}
+                  onChange={(e) => setToDate(e.target.value)}
+                />
+              </div>
+              {(fromDate || toDate) && (
+                <OutlineButton
+                  onClick={() => {
+                    setFromDate('');
+                    setToDate('');
+                  }}
+                >
+                  Reset
+                </OutlineButton>
+              )}
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-end gap-2">
-            <div className="w-40">
-              <Input
-                label="From"
-                type="date"
-                value={fromDate}
-                onChange={(e) => setFromDate(e.target.value)}
-              />
-            </div>
-            <div className="w-40">
-              <Input
-                label="To"
-                type="date"
-                value={toDate}
-                onChange={(e) => setToDate(e.target.value)}
-              />
-            </div>
-            {(fromDate || toDate) && (
-              <OutlineButton
-                onClick={() => {
-                  setFromDate('');
-                  setToDate('');
-                }}
-              >
-                Reset
-              </OutlineButton>
-            )}
+          {/* 6-Pillar Governance Quick-Command Strip */}
+          <div className="relative z-10 mt-6 grid grid-cols-2 gap-2.5 border-t border-white/10 pt-5 sm:grid-cols-3 lg:grid-cols-6">
+            {[
+              {
+                label: 'Citizens',
+                meta: `${formatInteger(overview?.totalCitizens ?? 0)} Accounts`,
+                to: '/admin/citizens',
+                icon: Users,
+              },
+              {
+                label: 'Approvals',
+                meta: `${formatInteger(overview?.pendingPropertyApprovals ?? 0)} Pending`,
+                to: '/admin/verification',
+                icon: ClipboardCheck,
+              },
+              {
+                label: 'Assessments',
+                meta: formatCurrency(overview?.totalAssessedTax ?? 0),
+                to: '/admin/assessments',
+                icon: FileText,
+              },
+              {
+                label: 'Collections',
+                meta: `${(overview?.collectionPercentage ?? 0).toFixed(1)}% Rate`,
+                to: '/admin/analytics',
+                icon: LineChart,
+              },
+              {
+                label: 'Reports',
+                meta: '13 Export Types',
+                to: '/admin/reports',
+                icon: BarChart3,
+              },
+              {
+                label: 'Wards',
+                meta: `${wards.length} Active Wards`,
+                to: '/admin/wards',
+                icon: MapPin,
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.label}
+                  to={item.to}
+                  className="group rounded-[var(--radius-md)] border border-white/10 bg-[#070c0a]/80 px-3.5 py-2.5 transition-colors hover:border-[var(--color-lime)]/45"
+                >
+                  <div className="flex items-center justify-between text-[10px] tracking-[0.14em] text-[var(--color-text-muted)] uppercase">
+                    <span>{item.label}</span>
+                    <Icon
+                      className="h-3.5 w-3.5 text-[var(--color-emerald-primary)] group-hover:text-[var(--color-lime)]"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <p className="mt-1 truncate font-mono text-xs font-semibold text-[var(--color-text-primary)]">
+                    {item.meta}
+                  </p>
+                </Link>
+              );
+            })}
           </div>
-        </div>
+        </motion.section>
 
         {overviewQuery.isError && (
           <ErrorState

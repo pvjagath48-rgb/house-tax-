@@ -7,6 +7,11 @@
   --color-surface: #101714;
   --color-surface-elevated: #151d19;
   --color-surface-glass: rgba(16, 23, 20, 0.72);
+  --color-metal-light: #d8e0dc;
+  --color-metal-mid: #8f9c96;
+  --color-metal-dark: #35413b;
+  --color-lime: #c9ff4a;
+  --color-lime-soft: rgba(201, 255, 74, 0.12);
 
   /* Brand Emerald Accents */
   --color-emerald-primary: #00e58a;
@@ -39,7 +44,7 @@
   --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
   /* Responsive Typography Scale */
-  --text-display: clamp(2.5rem, 5.5vw, 4.75rem);
+  --text-display: clamp(3rem, 8vw, 7.5rem);
   --text-h1: clamp(2rem, 4vw, 3.25rem);
   --text-h2: clamp(1.5rem, 3vw, 2.25rem);
   --text-h3: clamp(1.25rem, 2vw, 1.625rem);
@@ -68,7 +73,7 @@
 
   /* Radii */
   --radius-sm: 0.5rem;
-  --radius-md: 0.75rem;
+  --radius-md: 0.45rem;
   --radius-lg: 1rem;
   --radius-xl: 1.375rem;
   --radius-pill: 9999px;

@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { afterEach } from 'vitest';
 
 if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
@@ -50,4 +51,5 @@ if (typeof globalThis.cancelAnimationFrame !== 'function') {
 
 afterEach(() => {
   cleanup();
+  ScrollTrigger.killAll();
 });

@@ -1,122 +1,195 @@
-import { motion } from 'framer-motion';
-import { BarChart3, Building2, Calculator, History, Receipt, ShieldCheck } from 'lucide-react';
-import type { ReactNode } from 'react';
-import { useReducedMotion } from '../../hooks/useReducedMotion';
-import { cn } from '../../utils/cn';
+import { ArrowUpRight, Building2, CheckCircle2, Layers3, MapPin } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { revealImageFrame, revealMaskedText, revealOnScroll } from '../../animations/gsap';
 import { PageContainer, Section } from '../layout/PageContainer';
+import { OutlineButton } from '../ui/Button';
 
-interface FeatureSpec {
-  code: string;
-  title: string;
-  description: string;
-  icon: ReactNode;
-  span: string;
-  featured?: boolean;
-}
-
-const FEATURES: readonly FeatureSpec[] = [
+const PROPERTY_PILLARS = [
   {
     code: '01',
-    title: 'Digital Property Management',
-    description: 'Manage property information and ownership records through one platform.',
-    icon: <Building2 className="h-5 w-5" aria-hidden="true" />,
-    span: 'lg:col-span-7',
-    featured: true,
+    label: 'Unified Parcel Identity',
+    detail: 'Structured municipal property IDs linking ownership, ward, and dimensions.',
+    icon: Building2,
   },
   {
     code: '02',
-    title: 'Smart Tax Assessment',
-    description: 'View tax assessments with transparent calculation breakdowns.',
-    icon: <Calculator className="h-5 w-5" aria-hidden="true" />,
-    span: 'lg:col-span-5',
+    label: 'Verified Ownership Vault',
+    detail: 'Private encrypted deed & building plan storage with server-signed access.',
+    icon: Layers3,
   },
   {
     code: '03',
-    title: 'Secure Digital Payments',
-    description: 'Pay outstanding property taxes through a secure payment gateway.',
-    icon: <ShieldCheck className="h-5 w-5" aria-hidden="true" />,
-    span: 'lg:col-span-4',
+    label: 'Geospatial Ward Mapping',
+    detail: 'Every residential, commercial, and mixed-use asset indexed to its ward.',
+    icon: MapPin,
   },
-  {
-    code: '04',
-    title: 'Instant Digital Receipts',
-    description: 'Access downloadable receipts and verified payment records.',
-    icon: <Receipt className="h-5 w-5" aria-hidden="true" />,
-    span: 'lg:col-span-8',
-    featured: true,
-  },
-  {
-    code: '05',
-    title: 'Transparent Tax History',
-    description: 'Track previous assessments and payment history.',
-    icon: <History className="h-5 w-5" aria-hidden="true" />,
-    span: 'lg:col-span-6',
-  },
-  {
-    code: '06',
-    title: 'Municipal Analytics',
-    description: 'Provide administrators with collection reports and ward-wise insights.',
-    icon: <BarChart3 className="h-5 w-5" aria-hidden="true" />,
-    span: 'lg:col-span-6',
-  },
-];
+] as const;
 
 export function FeaturesSection() {
-  const reducedMotion = useReducedMotion();
+  const sectionRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const maskCtx = revealMaskedText(el.querySelectorAll('.property-mask'), {
+      trigger: el,
+      stagger: 0.1,
+    });
+    const frameCtx = revealImageFrame(el.querySelectorAll('.property-frame'), {
+      trigger: el,
+    });
+    const listCtx = revealOnScroll(el.querySelectorAll('.property-reveal'), {
+      trigger: el,
+      stagger: 0.1,
+    });
+    return () => {
+      maskCtx?.revert();
+      frameCtx?.revert();
+      listCtx?.revert();
+    };
+  }, []);
 
   return (
-    <Section id="services" surface="secondary" className="border-t border-[var(--color-border)]">
-      <PageContainer className="space-y-12">
-        <div className="max-w-3xl">
-          <p className="type-caption font-semibold tracking-[0.2em] text-[var(--color-emerald-primary)] uppercase">
-            03 / WHAT WE OFFER
-          </p>
-          <h2 className="type-h1 mt-3 text-[var(--color-text-primary)]">EVERYTHING. CONNECTED.</h2>
-        </div>
+    <Section
+      id="services"
+      surface="secondary"
+      className="relative overflow-hidden border-t border-[var(--color-border)]"
+    >
+      {/* Oversized Editorial Backdrop Watermark */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-8 right-0 font-display text-[clamp(5.5rem,17vw,15rem)] font-extrabold leading-none tracking-[-0.06em] text-white/[0.025] select-none"
+      >
+        PROPERTY
+      </div>
 
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-          {FEATURES.map((feature) => (
-            <motion.article
-              key={feature.code}
-              initial={reducedMotion ? false : { opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.25 }}
-              whileHover={reducedMotion ? undefined : { y: -3 }}
-              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-              className={cn(
-                'cinematic-magnetic group relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border)] p-7 transition-colors duration-300 hover:border-[var(--color-emerald-border)] sm:p-8',
-                feature.featured
-                  ? 'bg-gradient-to-br from-[var(--color-surface-elevated)] to-[var(--color-surface)]'
-                  : 'bg-[var(--color-surface)]',
-                feature.span,
-              )}
-            >
-              {feature.featured && (
+      <PageContainer>
+        <div ref={sectionRef} className="space-y-14">
+          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+            <div className="max-w-3xl">
+              <p className="property-reveal type-caption font-semibold tracking-[0.22em] text-[var(--color-lime)] uppercase">
+                01 / THE PROPERTY · EVERYTHING. CONNECTED.
+              </p>
+              <h2 className="type-display mt-4 text-[var(--color-text-primary)]">
+                <span className="text-mask">
+                  <span className="property-mask text-mask-inner">THE PROPERTY</span>
+                </span>
+                <span className="text-mask">
+                  <span className="property-mask text-mask-inner text-[var(--color-metal-light)]">
+                    AS LIVING ARCHITECTURE.
+                  </span>
+                </span>
+              </h2>
+            </div>
+
+            <div className="property-reveal max-w-sm">
+              <p className="type-body text-[var(--color-text-secondary)]">
+                Manage property information, architectural classifications, and verified ownership
+                records through one cohesive digital platform.
+              </p>
+            </div>
+          </div>
+
+          {/* Asymmetric Overlapping Architectural Visual + Floating Record Card */}
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+            <div className="relative lg:col-span-7">
+              <div className="property-frame overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border-strong)] bg-[var(--color-bg-primary)] shadow-[var(--shadow-elevated)]">
+                <img
+                  src="/images/hero-architecture.svg"
+                  alt="Architectural silhouette of illuminated dark glass civic property"
+                  loading="lazy"
+                  className="aspect-[16/10] w-full object-cover opacity-90"
+                />
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute -top-16 -right-16 h-40 w-40 rounded-full bg-[var(--color-emerald-primary)]/10 blur-[60px] transition-opacity duration-300 group-hover:opacity-100"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-[#050706]/85 via-transparent to-[#00e58a]/10"
                 />
-              )}
+              </div>
 
-              <div className="relative z-10 flex h-full flex-col justify-between gap-8">
-                <div className="flex items-center justify-between gap-4">
-                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-emerald-border)] bg-[var(--color-emerald-muted)] text-[var(--color-emerald-primary)]">
-                    {feature.icon}
-                  </span>
-                  <span className="font-mono text-xs tracking-widest text-[var(--color-text-muted)]">
-                    FEATURE {feature.code}
+              {/* Overlapping Glass Dossier Card */}
+              <div className="property-reveal relative z-10 -mt-12 ml-4 mr-4 rounded-[var(--radius-xl)] border border-[var(--color-emerald-border)] bg-[#0b120f]/92 p-5 shadow-[var(--shadow-elevated)] backdrop-blur-xl sm:ml-auto sm:mr-6 sm:-mt-20 sm:max-w-sm sm:p-6">
+                <div className="flex items-center justify-between text-[11px] font-semibold tracking-[0.16em] uppercase">
+                  <span className="text-[var(--color-lime)]">PARCEL DOSSIER</span>
+                  <span className="inline-flex items-center gap-1 text-[var(--color-emerald-primary)]">
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    VERIFIED
                   </span>
                 </div>
-
-                <div>
-                  <h3 className="type-h3 text-[var(--color-text-primary)]">{feature.title}</h3>
-                  <p className="type-body mt-2.5 max-w-xl text-[var(--color-text-secondary)]">
-                    {feature.description}
-                  </p>
+                <p className="mt-2 font-display text-lg font-bold text-[var(--color-text-primary)]">
+                  Emerald Crest Residence
+                </p>
+                <div className="mt-4 grid grid-cols-3 gap-3 border-t border-[var(--color-border)] pt-3 text-xs">
+                  <div>
+                    <span className="block text-[10px] tracking-wider text-[var(--color-text-muted)] uppercase">
+                      Built-Up
+                    </span>
+                    <span className="font-mono font-semibold text-[var(--color-text-primary)]">
+                      2,450 sf
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] tracking-wider text-[var(--color-text-muted)] uppercase">
+                      Ward
+                    </span>
+                    <span className="font-mono font-semibold text-[var(--color-text-primary)]">
+                      WARD-03
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] tracking-wider text-[var(--color-text-muted)] uppercase">
+                      Usage
+                    </span>
+                    <span className="font-mono font-semibold text-[var(--color-emerald-primary)]">
+                      SELF
+                    </span>
+                  </div>
                 </div>
               </div>
-            </motion.article>
-          ))}
+            </div>
+
+            <div className="space-y-6 lg:col-span-5">
+              <div className="divide-y divide-[var(--color-border)] border-y border-[var(--color-border)]">
+                {PROPERTY_PILLARS.map((pillar) => {
+                  const Icon = pillar.icon;
+                  return (
+                    <div
+                      key={pillar.code}
+                      className="property-reveal group flex items-start gap-4 py-5 transition-colors"
+                    >
+                      <span className="mt-0.5 font-mono text-xs font-semibold text-[var(--color-lime)]">
+                        {pillar.code}
+                      </span>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <Icon
+                            className="h-4 w-4 text-[var(--color-emerald-primary)]"
+                            aria-hidden="true"
+                          />
+                          <h3 className="type-h4 text-[var(--color-text-primary)]">
+                            {pillar.label}
+                          </h3>
+                        </div>
+                        <p className="type-body-sm mt-1.5 text-[var(--color-text-secondary)]">
+                          {pillar.detail}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="property-reveal pt-2">
+                <OutlineButton
+                  rightIcon={<ArrowUpRight className="h-4 w-4" aria-hidden="true" />}
+                  onClick={() => navigate('/properties/register')}
+                >
+                  Register a Property
+                </OutlineButton>
+              </div>
+            </div>
+          </div>
         </div>
       </PageContainer>
     </Section>

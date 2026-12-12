@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('landing page renders and avoids public demo statistics labels', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveTitle(/NIVARA/i);
-  await expect(page.getByRole('heading', { name: /Smarter Properties/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /YOUR PROPERTY/i })).toBeVisible();
   await expect(page.getByText('Development Demo Data')).not.toBeVisible();
 });
 

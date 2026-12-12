@@ -15,7 +15,7 @@ const ArchitecturalScene = lazy(() => import('./ArchitecturalScene').then((modul
   default: module.ArchitecturalScene,
 })));
 import { PageContainer } from '../layout/PageContainer';
-import { OutlineButton, PrimaryButton, SecondaryButton } from '../ui/Button';
+import { OutlineButton, PrimaryButton } from '../ui/Button';
 
 export function HeroSection() {
   const heroRef = useRef<HTMLElement>(null);
@@ -46,6 +46,8 @@ export function HeroSection() {
     <section
       id="home"
       ref={heroRef}
+      data-cursor="reveal"
+      data-cursor-label="EXPLORE"
       onPointerMove={handleArchitectureMove}
       onPointerLeave={resetArchitecture}
       className="relative flex min-h-[100svh] flex-col justify-between overflow-hidden bg-[var(--color-bg-primary)] pt-[5.5rem] pb-8 sm:pt-[6.5rem] sm:pb-10"
@@ -53,18 +55,19 @@ export function HeroSection() {
       {/* Background Architectural Layer */}
       <div className="hero-bg-layer pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute inset-0 nivara-grid-bg opacity-35" />
+        <div className="absolute inset-0 nivara-contour-bg opacity-80" />
         <div ref={architectureRef} className="hero-architecture" aria-hidden="true">
           <Suspense fallback={<div className="cinematic-3d-fallback" />}>
-            <ArchitecturalScene />
+            <ArchitecturalScene mode="hero" />
           </Suspense>
         </div>
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#050706]/95 via-[#050706]/70 to-[#050706]/30"
+          className="absolute inset-0 bg-[radial-gradient(circle_at_18%_52%,rgba(5,7,6,0.88)_0%,rgba(5,7,6,0.48)_38%,transparent_72%)]"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#050706] via-transparent to-[#050706]/60"
+          className="absolute inset-0 bg-gradient-to-t from-[#050706] via-transparent to-[#050706]/55"
         />
       </div>
 
@@ -85,13 +88,23 @@ export function HeroSection() {
           </p>
 
           <h1 className="type-display mt-5 text-[var(--color-text-primary)]">
-            <span className="hero-title-line block">YOUR PROPERTY.</span>
-            <span className="hero-title-line block">YOUR CITY.</span>
-            <span className="hero-title-line block text-[var(--color-emerald-primary)]">YOUR NIVARA.</span>
+            <span className="text-mask">
+              <span className="hero-title-line text-mask-inner text-[var(--color-metal-light)]">
+                NIVARA
+              </span>
+            </span>
+            <span className="text-mask">
+              <span className="hero-title-line text-mask-inner">YOUR PROPERTY.</span>
+            </span>
+            <span className="text-mask">
+              <span className="hero-title-line text-mask-inner text-[var(--color-lime)]">
+                YOUR WORLD.
+              </span>
+            </span>
           </h1>
 
           <p className="hero-subtitle type-body-lg mt-6 max-w-2xl text-[var(--color-text-secondary)]">
-            A smarter, simpler and more transparent way to manage property taxes.
+            Experience a smarter way to manage your property.
           </p>
 
           <div className="hero-actions mt-9 flex flex-col gap-3.5 sm:flex-row sm:items-center">
@@ -103,11 +116,8 @@ export function HeroSection() {
               EXPLORE NIVARA
             </PrimaryButton>
             <OutlineButton size="lg" onClick={() => navigate('/login')}>
-              CITIZEN LOGIN
+              CITIZEN PORTAL
             </OutlineButton>
-            <SecondaryButton size="lg" onClick={() => navigate('/register')}>
-              REGISTER PROPERTY
-            </SecondaryButton>
           </div>
         </div>
       </PageContainer>
