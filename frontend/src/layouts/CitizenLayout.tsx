@@ -9,6 +9,7 @@ import {
   LogOut,
   PlusCircle,
   Receipt,
+  ShieldCheck,
   User,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
@@ -57,6 +58,11 @@ const CITIZEN_NAV_ITEMS: ReadonlyArray<NavItem> = [
     label: 'Help & Support',
     to: '/contact',
     icon: <HelpCircle className="h-4 w-4" aria-hidden="true" />,
+  },
+  {
+    label: 'Admin Login',
+    to: '/admin/login',
+    icon: <ShieldCheck className="h-4 w-4" aria-hidden="true" />,
   },
 ];
 
