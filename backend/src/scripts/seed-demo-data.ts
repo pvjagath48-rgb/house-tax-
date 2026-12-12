@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { env } from '../config/env.js';
-import { getSupabaseAdminClient } from '../config/supabase.js';
+import { getSupabaseAdminClient, getSupabaseAnonClient } from '../config/supabase.js';
 import { notificationRepository } from '../repositories/notification.repository.js';
 import { taxRepository } from '../repositories/tax.repository.js';
 import { calculateAssessmentAmounts } from '../services/tax.service.js';
@@ -88,7 +88,7 @@ const DEMO_CITIZENS: readonly DemoCitizenSpec[] = [
   {
     key: 'rahul',
     name: 'Rahul Kumar',
-    email: 'rahul.kumar.demo@example.com',
+    email: 'rahul.demo@example.com',
     phone: '+91 90000 10001',
     address: '#14, 4th Cross, Saraswathipuram, Mysuru, Karnataka 570009',
     wardCode: 'WARD-01',
@@ -96,7 +96,7 @@ const DEMO_CITIZENS: readonly DemoCitizenSpec[] = [
   {
     key: 'ananya',
     name: 'Ananya Sharma',
-    email: 'ananya.sharma.demo@example.com',
+    email: 'ananya.demo@example.com',
     phone: '+91 90000 10002',
     address: '#28, 2nd Main, Kuvempunagar 2nd Stage, Mysuru, Karnataka 570023',
     wardCode: 'WARD-03',
@@ -104,7 +104,7 @@ const DEMO_CITIZENS: readonly DemoCitizenSpec[] = [
   {
     key: 'arjun',
     name: 'Arjun Gowda',
-    email: 'arjun.gowda.demo@example.com',
+    email: 'arjun.demo@example.com',
     phone: '+91 90000 10003',
     address: '#9, Temple Road, V.V. Mohalla, Mysuru, Karnataka 570002',
     wardCode: 'WARD-02',
@@ -112,7 +112,7 @@ const DEMO_CITIZENS: readonly DemoCitizenSpec[] = [
   {
     key: 'priya',
     name: 'Priya Shetty',
-    email: 'priya.shetty.demo@example.com',
+    email: 'priya.demo@example.com',
     phone: '+91 90000 10004',
     address: '#52, High Tension Double Road, Vijayanagar 1st Stage, Mysuru, Karnataka 570017',
     wardCode: 'WARD-04',
@@ -120,7 +120,7 @@ const DEMO_CITIZENS: readonly DemoCitizenSpec[] = [
   {
     key: 'kiran',
     name: 'Kiran Kumar',
-    email: 'kiran.kumar.demo@example.com',
+    email: 'kiran.demo@example.com',
     phone: '+91 90000 10005',
     address: '#19, Sayyaji Rao Road, Mandi Mohalla, Mysuru, Karnataka 570001',
     wardCode: 'WARD-01',
@@ -193,7 +193,7 @@ const DEMO_RULES: readonly DemoRuleSpec[] = [
 const DEMO_PROPERTIES: readonly DemoPropertySpec[] = [
   {
     citizenKey: 'rahul',
-    propertyNumber: 'DEMO-2026-RK-01',
+    propertyNumber: 'DEMO-ACCT-2026-RD-01',
     propertyName: 'Saraswathipuram Heritage Residence',
     addressLine: '14, 4th Cross, Saraswathipuram',
     city: 'Mysuru',
@@ -219,7 +219,7 @@ const DEMO_PROPERTIES: readonly DemoPropertySpec[] = [
   },
   {
     citizenKey: 'rahul',
-    propertyNumber: 'DEMO-2026-RK-02',
+    propertyNumber: 'DEMO-ACCT-2026-RD-02',
     propertyName: 'Hebbal Metro Arcade',
     addressLine: '44, Industrial Ring Road, Hebbal',
     city: 'Mysuru',
@@ -246,7 +246,7 @@ const DEMO_PROPERTIES: readonly DemoPropertySpec[] = [
   },
   {
     citizenKey: 'ananya',
-    propertyNumber: 'DEMO-2026-AS-01',
+    propertyNumber: 'DEMO-ACCT-2026-AD-01',
     propertyName: 'Kuvempunagar Courtyard Home',
     addressLine: '28, 2nd Main, Kuvempunagar 2nd Stage',
     city: 'Mysuru',
@@ -272,7 +272,7 @@ const DEMO_PROPERTIES: readonly DemoPropertySpec[] = [
   },
   {
     citizenKey: 'ananya',
-    propertyNumber: 'DEMO-2026-AS-02',
+    propertyNumber: 'DEMO-ACCT-2026-AD-02',
     propertyName: 'Jayanagar Corner Plazas',
     addressLine: '21, 14th Cross, Jayanagar',
     city: 'Mysuru',
@@ -299,7 +299,7 @@ const DEMO_PROPERTIES: readonly DemoPropertySpec[] = [
   },
   {
     citizenKey: 'arjun',
-    propertyNumber: 'DEMO-2026-AG-01',
+    propertyNumber: 'DEMO-ACCT-2026-AG-01',
     propertyName: 'Vidyaranyapuram Garden Villa',
     addressLine: '5, 7th Cross, Vidyaranyapuram',
     city: 'Mysuru',
@@ -325,7 +325,7 @@ const DEMO_PROPERTIES: readonly DemoPropertySpec[] = [
   },
   {
     citizenKey: 'arjun',
-    propertyNumber: 'DEMO-2026-AG-02',
+    propertyNumber: 'DEMO-ACCT-2026-AG-02',
     propertyName: 'Hootagalli Business Hub',
     addressLine: '17, Belavadi Industrial Estate, Hootagalli',
     city: 'Mysuru',
@@ -351,7 +351,7 @@ const DEMO_PROPERTIES: readonly DemoPropertySpec[] = [
   },
   {
     citizenKey: 'priya',
-    propertyNumber: 'DEMO-2026-PS-01',
+    propertyNumber: 'DEMO-ACCT-2026-PD-01',
     propertyName: 'Gokulam Parkview House',
     addressLine: '31, Contour Road, Gokulam 3rd Stage',
     city: 'Mysuru',
@@ -377,7 +377,7 @@ const DEMO_PROPERTIES: readonly DemoPropertySpec[] = [
   },
   {
     citizenKey: 'priya',
-    propertyNumber: 'DEMO-2026-PS-02',
+    propertyNumber: 'DEMO-ACCT-2026-PD-02',
     propertyName: 'Vijayanagar Trade Square',
     addressLine: '52, High Tension Double Road, Vijayanagar 1st Stage',
     city: 'Mysuru',
@@ -402,7 +402,7 @@ const DEMO_PROPERTIES: readonly DemoPropertySpec[] = [
   },
   {
     citizenKey: 'kiran',
-    propertyNumber: 'DEMO-2026-KK-01',
+    propertyNumber: 'DEMO-ACCT-2026-KD-01',
     propertyName: 'Chamundipuram Terraces',
     addressLine: '19, Palace Road Extension, Chamundipuram',
     city: 'Mysuru',
@@ -428,7 +428,7 @@ const DEMO_PROPERTIES: readonly DemoPropertySpec[] = [
   },
   {
     citizenKey: 'kiran',
-    propertyNumber: 'DEMO-2026-KK-02',
+    propertyNumber: 'DEMO-ACCT-2026-KD-02',
     propertyName: 'Hunsur Road Mixed Galleria',
     addressLine: '3, B.M. Habitat Lane, Hunsur Road',
     city: 'Mysuru',
@@ -465,6 +465,75 @@ function assertSafeExecution(): void {
   }
 }
 
+async function preflightDemoCitizenAccounts(
+  admin: SupabaseClient,
+  authClient: SupabaseClient,
+  demoPassword: string,
+): Promise<Map<string, string>> {
+  const demoEmails = new Set(DEMO_CITIZENS.map((citizen) => citizen.email));
+  const usersByEmail = new Map<string, { id: string; demoAccount: boolean }>();
+
+  for (let page = 1; ; page += 1) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) throw new Error(`Could not query auth users: ${error.message}`);
+
+    for (const user of data.users) {
+      const email = user.email?.toLowerCase();
+      if (email && demoEmails.has(email)) {
+        usersByEmail.set(email, {
+          id: user.id,
+          demoAccount: user.app_metadata?.demo_account === true,
+        });
+      }
+    }
+
+    if (usersByEmail.size === demoEmails.size || data.users.length < 1000) break;
+  }
+
+  const { data: profiles, error: profilesError } = await admin
+    .from('profiles')
+    .select('id, email, role')
+    .in('email', [...demoEmails]);
+  if (profilesError) throw new Error(`Could not query demo profiles: ${profilesError.message}`);
+
+  const profilesByEmail = new Map(
+    (profiles ?? []).map((profile) => [
+      profile.email.toLowerCase(),
+      profile as { id: string; email: string; role: string },
+    ]),
+  );
+  const existingDemoUserIds = new Map<string, string>();
+
+  for (const citizen of DEMO_CITIZENS) {
+    const user = usersByEmail.get(citizen.email);
+    const profile = profilesByEmail.get(citizen.email);
+
+    if (!user && !profile) continue;
+    if (
+      !user ||
+      !user.demoAccount ||
+      (profile && (profile.id !== user.id || profile.role !== 'citizen'))
+    ) {
+      throw new Error(
+        `An account or profile already exists for ${citizen.email} and was left untouched. Resolve this email collision before seeding.`,
+      );
+    }
+
+    const { data, error } = await authClient.auth.signInWithPassword({
+      email: citizen.email,
+      password: demoPassword,
+    });
+    if (error || data.user?.id !== user.id) {
+      throw new Error(
+        `Existing demo account ${citizen.email} could not be verified with the configured demo password and was left untouched.`,
+      );
+    }
+    existingDemoUserIds.set(citizen.email, user.id);
+  }
+
+  return existingDemoUserIds;
+}
+
 function resolveRuntimeDemoPassword(): { password: string; source: 'env' | 'generated' } {
   const configured = process.env.DEMO_CITIZEN_PASSWORD?.trim();
   if (configured) {
@@ -495,38 +564,10 @@ async function ensureDemoCitizenUser(
   citizen: DemoCitizenSpec,
   wardId: string,
   demoPassword: string,
+  existingDemoUserId?: string,
 ): Promise<DemoProfile> {
-  const { data: existingProfile } = await admin
-    .from('profiles')
-    .select('id, email')
-    .eq('email', citizen.email)
-    .maybeSingle<{ id: string; email: string }>();
-
-  let userId = existingProfile?.id;
+  let userId = existingDemoUserId;
   if (!userId) {
-    const { data: listed, error: listErr } = await admin.auth.admin.listUsers({
-      page: 1,
-      perPage: 1000,
-    });
-    if (listErr) throw new Error(`Could not query auth users: ${listErr.message}`);
-    userId = listed.users.find((u) => u.email?.toLowerCase() === citizen.email)?.id;
-  }
-
-  if (userId) {
-    const { error: updateAuthErr } = await admin.auth.admin.updateUserById(userId, {
-      password: demoPassword,
-      email_confirm: true,
-      user_metadata: {
-        full_name: citizen.name,
-        phone: citizen.phone,
-        address: citizen.address,
-        demo_account: true,
-      },
-    });
-    if (updateAuthErr) {
-      throw new Error(`Could not update auth user ${citizen.email}: ${updateAuthErr.message}`);
-    }
-  } else {
     const { data: created, error: createAuthErr } = await admin.auth.admin.createUser({
       email: citizen.email,
       password: demoPassword,
@@ -537,6 +578,7 @@ async function ensureDemoCitizenUser(
         address: citizen.address,
         demo_account: true,
       },
+      app_metadata: { demo_account: true },
     });
     if (createAuthErr || !created.user) {
       throw new Error(
@@ -570,6 +612,21 @@ async function ensureDemoCitizenUser(
     );
   }
   return profile;
+}
+
+async function verifyDemoCitizenLogin(
+  authClient: SupabaseClient,
+  citizen: DemoCitizenSpec,
+  expectedUserId: string,
+  demoPassword: string,
+): Promise<void> {
+  const { data, error } = await authClient.auth.signInWithPassword({
+    email: citizen.email,
+    password: demoPassword,
+  });
+  if (error || data.user?.id !== expectedUserId) {
+    throw new Error(`Could not verify demo login for ${citizen.email}.`);
+  }
 }
 
 async function findActiveAdminId(admin: SupabaseClient): Promise<string | null> {
@@ -729,6 +786,8 @@ async function seed(): Promise<void> {
   const { password: demoPassword, source: passwordSource } = resolveRuntimeDemoPassword();
 
   const admin = getSupabaseAdminClient();
+  const authClient = getSupabaseAnonClient();
+  const existingDemoUserIds = await preflightDemoCitizenAccounts(admin, authClient, demoPassword);
   const wardMap = await loadWardMap(admin);
   const adminId = await findActiveAdminId(admin);
   await ensureDemoTaxRules(admin, adminId);
@@ -740,8 +799,10 @@ async function seed(): Promise<void> {
       citizen,
       wardMap.get(citizen.wardCode)!,
       demoPassword,
+      existingDemoUserIds.get(citizen.email),
     );
     profileMap.set(citizen.key, profile);
+    await verifyDemoCitizenLogin(authClient, citizen, profile.id, demoPassword);
   }
 
   let propertiesCreated = 0;
@@ -1148,6 +1209,7 @@ async function seed(): Promise<void> {
       {
         status: 'ok',
         demoCitizensCount: DEMO_CITIZENS.length,
+        verifiedDemoLogins: DEMO_CITIZENS.length,
         passwordSource,
         createdInThisRun: {
           properties: propertiesCreated,

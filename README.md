@@ -49,7 +49,9 @@ cd backend
 DEMO_SEED_CONFIRM=true npm run seed:demo
 ```
 
-On PowerShell, use `$env:DEMO_SEED_CONFIRM = 'true'` before the command. Production additionally requires `DEMO_SEED_ALLOW_PRODUCTION=true`.
+It creates the clearly labeled citizen accounts `rahul.demo@example.com`, `ananya.demo@example.com`, `arjun.demo@example.com`, `priya.demo@example.com`, and `kiran.demo@example.com`, along with each citizen's demo properties and assessments. Set `DEMO_CITIZEN_PASSWORD` at runtime to choose their shared password; the password is not stored in source. The seeder refuses to modify an existing account unless it is already marked as a demo citizen and can authenticate with that password.
+
+On PowerShell, set `$env:DEMO_SEED_CONFIRM = 'true'` and `$env:DEMO_CITIZEN_PASSWORD` before running the command. Production additionally requires `DEMO_SEED_ALLOW_PRODUCTION=true`.
 
 ## Development Commands
 
