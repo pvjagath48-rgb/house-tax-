@@ -23,7 +23,7 @@ function assertPropertyAccess(property: PropertyRecord, actor: AuthenticatedUser
 
 export const propertyService = {
   async registerProperty(
-    userClient: SupabaseClient,
+    _userClient: SupabaseClient,
     actor: AuthenticatedUser,
     input: {
       propertyName?: string;
@@ -40,8 +40,9 @@ export const propertyService = {
     },
   ): Promise<PropertyRecord> {
     const propertyNumber = `NIV-${new Date().getFullYear()}-${randomUUID().slice(0, 8).toUpperCase()}`;
+    const adminClient = getSupabaseAdminClient();
 
-    const created = await propertyRepository.create(userClient, {
+    const created = await propertyRepository.create(adminClient, {
       property_number: propertyNumber,
       property_name: input.propertyName ?? null,
       owner_id: actor.id,
@@ -56,8 +57,6 @@ export const propertyService = {
       construction_year: input.constructionYear,
       floors: input.floors,
     });
-
-    const adminClient = getSupabaseAdminClient();
     await communicationService.dispatchEvent({
       userId: actor.id,
       recipientEmail: actor.email,
@@ -125,11 +124,11 @@ export const propertyService = {
   },
 
   async getPropertyDetails(
-    client: SupabaseClient,
+    _userClient: SupabaseClient,
     actor: AuthenticatedUser,
     propertyId: string,
   ): Promise<PropertyRecord> {
-    const property = await propertyRepository.findById(client, propertyId);
+    const property = await propertyRepository.findById(getSupabaseAdminClient(), propertyId);
     if (!property || property.is_archived) {
       throw new NotFoundError('Property not found');
     }
@@ -138,7 +137,7 @@ export const propertyService = {
   },
 
   async updateCitizenProperty(
-    userClient: SupabaseClient,
+    _userClient: SupabaseClient,
     actor: AuthenticatedUser,
     propertyId: string,
     input: {
@@ -155,7 +154,8 @@ export const propertyService = {
       floors?: number;
     },
   ): Promise<PropertyRecord> {
-    const existing = await this.getPropertyDetails(userClient, actor, propertyId);
+    const adminClient = getSupabaseAdminClient();
+    const existing = await this.getPropertyDetails(adminClient, actor, propertyId);
 
     if (existing.owner_id !== actor.id) {
       throw new ForbiddenError('Only the registered owner can update property details');
@@ -188,22 +188,22 @@ export const propertyService = {
       patch.verified_at = null;
     }
 
-    return propertyRepository.updateById(userClient, propertyId, patch);
+    return propertyRepository.updateById(adminClient, propertyId, patch);
   },
 
   async archiveCitizenProperty(
-    userClient: SupabaseClient,
+    _userClient: SupabaseClient,
     actor: AuthenticatedUser,
     propertyId: string,
   ): Promise<{ archived: boolean; preservedFinancialHistory: boolean }> {
-    const existing = await this.getPropertyDetails(userClient, actor, propertyId);
+    const adminClient = getSupabaseAdminClient();
+    const existing = await this.getPropertyDetails(adminClient, actor, propertyId);
     if (existing.owner_id !== actor.id) {
       throw new ForbiddenError('Only the property owner can archive this record');
     }
 
-    const adminClient = getSupabaseAdminClient();
     const hasHistory = await propertyRepository.hasAssessments(adminClient, propertyId);
-    await propertyRepository.updateById(userClient, propertyId, { is_archived: true });
+    await propertyRepository.updateById(adminClient, propertyId, { is_archived: true });
 
     return {
       archived: true,
@@ -212,12 +212,13 @@ export const propertyService = {
   },
 
   async listPropertyDocuments(
-    client: SupabaseClient,
+    _userClient: SupabaseClient,
     actor: AuthenticatedUser,
     propertyId: string,
   ) {
-    await this.getPropertyDetails(client, actor, propertyId);
-    return propertyRepository.listDocuments(client, propertyId);
+    const adminClient = getSupabaseAdminClient();
+    await this.getPropertyDetails(adminClient, actor, propertyId);
+    return propertyRepository.listDocuments(adminClient, propertyId);
   },
 
   async adminListProperties(params: {

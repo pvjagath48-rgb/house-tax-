@@ -7,7 +7,7 @@ import { sendSuccess } from '../utils/response.js';
 
 export const notificationController = {
   async list(req: Request, res: Response): Promise<void> {
-    if (!req.user || !req.supabaseUserClient) {
+    if (!req.user) {
       throw new UnauthorizedError('Authentication required');
     }
     const page = Number(req.query.page ?? 1);
@@ -17,7 +17,7 @@ export const notificationController = {
       : undefined;
     const unreadOnly = String(req.query.unreadOnly) === 'true';
 
-    const result = await notificationRepository.listForUser(req.supabaseUserClient, req.user.id, {
+    const result = await notificationRepository.listForUser(getSupabaseAdminClient(), req.user.id, {
       page,
       limit,
       category,
@@ -31,11 +31,11 @@ export const notificationController = {
   },
 
   async unreadCount(req: Request, res: Response): Promise<void> {
-    if (!req.user || !req.supabaseUserClient) {
+    if (!req.user) {
       throw new UnauthorizedError('Authentication required');
     }
     const unreadCount = await notificationRepository.countUnread(
-      req.supabaseUserClient,
+      getSupabaseAdminClient(),
       req.user.id,
     );
     sendSuccess(res, {
@@ -45,12 +45,12 @@ export const notificationController = {
   },
 
   async markRead(req: Request, res: Response): Promise<void> {
-    if (!req.user || !req.supabaseUserClient) {
+    if (!req.user) {
       throw new UnauthorizedError('Authentication required');
     }
     const notificationId = String(req.params.id);
     const updated = await notificationRepository.markRead(
-      req.supabaseUserClient,
+      getSupabaseAdminClient(),
       notificationId,
       req.user.id,
     );
@@ -61,11 +61,11 @@ export const notificationController = {
   },
 
   async markAllRead(req: Request, res: Response): Promise<void> {
-    if (!req.user || !req.supabaseUserClient) {
+    if (!req.user) {
       throw new UnauthorizedError('Authentication required');
     }
     const updatedCount = await notificationRepository.markAllRead(
-      req.supabaseUserClient,
+      getSupabaseAdminClient(),
       req.user.id,
     );
     sendSuccess(res, {

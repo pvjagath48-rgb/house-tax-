@@ -525,8 +525,8 @@ export const paymentService = {
     return paymentRepository.listForCitizen(getSupabaseAdminClient(), actor.id, params);
   },
 
-  async getPaymentDetails(client: SupabaseClient, actor: AuthenticatedUser, paymentId: string) {
-    const payment = await paymentRepository.findById(client, paymentId);
+  async getPaymentDetails(_client: SupabaseClient, actor: AuthenticatedUser, paymentId: string) {
+    const payment = await paymentRepository.findById(getSupabaseAdminClient(), paymentId);
     if (!payment) throw new NotFoundError('Payment not found');
     const isAdmin = actor.role === 'admin' || actor.role === 'super_admin';
     if (!isAdmin && payment.citizen_id !== actor.id) {
@@ -535,15 +535,16 @@ export const paymentService = {
     return payment;
   },
 
-  async getReceiptForPayment(client: SupabaseClient, actor: AuthenticatedUser, paymentId: string) {
-    const payment = await this.getPaymentDetails(client, actor, paymentId);
+  async getReceiptForPayment(_client: SupabaseClient, actor: AuthenticatedUser, paymentId: string) {
+    const adminClient = getSupabaseAdminClient();
+    const payment = await this.getPaymentDetails(adminClient, actor, paymentId);
     if (payment.status !== 'verified') {
       throw new BadRequestError(
         'Receipts are only available after payment verification',
         'PAYMENT_NOT_VERIFIED',
       );
     }
-    const receipt = await receiptRepository.findByPaymentId(client, payment.id);
+    const receipt = await receiptRepository.findByPaymentId(adminClient, payment.id);
     if (!receipt) throw new NotFoundError('Receipt not found');
     return receipt;
   },

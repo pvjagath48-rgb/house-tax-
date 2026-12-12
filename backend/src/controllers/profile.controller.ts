@@ -10,14 +10,14 @@ import { getSafeExtension, hasValidMagicBytes } from '../utils/upload.js';
 
 export const profileController = {
   async getMe(req: Request, res: Response): Promise<void> {
-    if (!req.user || !req.supabaseUserClient) {
+    if (!req.user) {
       throw new UnauthorizedError('Authentication required');
     }
+    const adminClient = getSupabaseAdminClient();
     const profile =
-      (await profileRepository.findById(req.supabaseUserClient, req.user.id)) ?? req.user.profile;
+      (await profileRepository.findById(adminClient, req.user.id)) ?? req.user.profile;
     let avatarSignedUrl: string | null = null;
     if (profile.avatar_url) {
-      const adminClient = getSupabaseAdminClient();
       const { data } = await adminClient.storage
         .from('property-documents')
         .createSignedUrl(profile.avatar_url, env.SIGNED_URL_TTL_SECONDS);
@@ -31,7 +31,7 @@ export const profileController = {
   },
 
   async updateMe(req: Request, res: Response): Promise<void> {
-    if (!req.user || !req.supabaseUserClient) {
+    if (!req.user) {
       throw new UnauthorizedError('Authentication required');
     }
     const patch: {
@@ -45,7 +45,7 @@ export const profileController = {
     if (req.body.address !== undefined) patch.address = req.body.address;
     if (req.body.wardId !== undefined) patch.ward_id = req.body.wardId;
 
-    const updated = await profileRepository.updateOwn(req.supabaseUserClient, req.user.id, patch);
+    const updated = await profileRepository.updateOwn(getSupabaseAdminClient(), req.user.id, patch);
     sendSuccess(res, {
       message: 'Profile updated successfully',
       data: { profile: updated },
@@ -95,14 +95,14 @@ export const profileController = {
   },
 
   async listMyNotifications(req: Request, res: Response): Promise<void> {
-    if (!req.user || !req.supabaseUserClient) {
+    if (!req.user) {
       throw new UnauthorizedError('Authentication required');
     }
     const page = Number(req.query.page ?? 1);
     const limit = Number(req.query.limit ?? 20);
     const unreadOnly = req.query.unreadOnly === 'true';
 
-    const result = await notificationRepository.listForUser(req.supabaseUserClient, req.user.id, {
+    const result = await notificationRepository.listForUser(getSupabaseAdminClient(), req.user.id, {
       page,
       limit,
       unreadOnly,

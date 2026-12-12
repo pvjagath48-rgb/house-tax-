@@ -113,11 +113,12 @@ export const receiptService = {
   },
 
   async getReceiptById(
-    client: SupabaseClient,
+    _client: SupabaseClient,
     actor: AuthenticatedUser,
     receiptId: string,
   ): Promise<ReceiptRecord> {
-    const receipt = await receiptRepository.findById(client, receiptId);
+    const adminClient = getSupabaseAdminClient();
+    const receipt = await receiptRepository.findById(adminClient, receiptId);
     if (!receipt) throw new NotFoundError('Receipt not found');
 
     const isAdmin = actor.role === 'admin' || actor.role === 'super_admin';
@@ -125,7 +126,7 @@ export const receiptService = {
       throw new ForbiddenError('You are not authorized to access this receipt');
     }
 
-    const payment = await paymentRepository.findById(client, receipt.payment_id);
+    const payment = await paymentRepository.findById(adminClient, receipt.payment_id);
     if (!payment || payment.status !== 'verified') {
       throw new BadRequestError('Receipt cannot be issued for an unverified payment');
     }

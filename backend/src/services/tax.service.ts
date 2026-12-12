@@ -180,8 +180,8 @@ export function calculateAssessmentAmounts(
 }
 
 export const taxService = {
-  async listPublicActiveRules(client: SupabaseClient) {
-    return taxRepository.listActiveRules(client);
+  async listPublicActiveRules(_client: SupabaseClient) {
+    return taxRepository.listActiveRules(getSupabaseAdminClient());
   },
 
   async adminListRules() {
@@ -509,11 +509,11 @@ export const taxService = {
   },
 
   async getAssessmentDetails(
-    client: SupabaseClient,
+    _client: SupabaseClient,
     actor: AuthenticatedUser,
     assessmentId: string,
   ) {
-    const result = await taxRepository.findAssessmentById(client, assessmentId);
+    const result = await taxRepository.findAssessmentById(getSupabaseAdminClient(), assessmentId);
     if (!result) throw new NotFoundError('Tax assessment not found');
 
     const isAdmin = actor.role === 'admin' || actor.role === 'super_admin';

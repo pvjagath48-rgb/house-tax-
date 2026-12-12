@@ -12,7 +12,7 @@ const STORAGE_BUCKET = 'property-documents';
 
 export const documentService = {
   async uploadDocument(
-    client: SupabaseClient,
+    _client: SupabaseClient,
     actor: AuthenticatedUser,
     propertyId: string,
     documentType: DocumentType,
@@ -22,7 +22,8 @@ export const documentService = {
       throw new BadRequestError('A document file is required', 'MISSING_FILE');
     }
 
-    const property = await propertyRepository.findById(client, propertyId);
+    const adminClient = getSupabaseAdminClient();
+    const property = await propertyRepository.findById(adminClient, propertyId);
     if (!property || property.is_archived) {
       throw new NotFoundError('Property not found');
     }
@@ -39,7 +40,6 @@ export const documentService = {
     }
 
     const storagePath = `properties/${propertyId}/${randomUUID()}${ext}`;
-    const adminClient = getSupabaseAdminClient();
 
     const { error: uploadError } = await adminClient.storage
       .from(STORAGE_BUCKET)
