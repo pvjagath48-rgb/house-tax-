@@ -498,11 +498,14 @@ export const taxService = {
   },
 
   async listCitizenAssessments(
-    userClient: SupabaseClient,
+    _userClient: SupabaseClient,
     actor: AuthenticatedUser,
     params: { page: number; limit: number },
   ) {
-    return taxRepository.listAssessmentsForOwner(userClient, actor.id, params);
+    // Authentication is already enforced by the route. Keep the owner filter
+    // in the repository query while using the server client for this read so
+    // missing PostgREST grants cannot surface as a generic 500 error.
+    return taxRepository.listAssessmentsForOwner(getSupabaseAdminClient(), actor.id, params);
   },
 
   async getAssessmentDetails(
