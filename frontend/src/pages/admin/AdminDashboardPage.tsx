@@ -27,13 +27,13 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
+import { NivaraChartTooltip } from '../../components/charts/NivaraChartTooltip';
+import { PropertyDistributionChart } from '../../components/charts/PropertyDistributionChart';
 import { EmptyState, ErrorState } from '../../components/feedback/EmptyState';
 import { SkeletonLoader } from '../../components/feedback/SkeletonLoader';
 import { StatusBadge } from '../../components/portal/StatusBadge';
@@ -44,7 +44,6 @@ import { AdminLayout } from '../../layouts/AdminLayout';
 import { adminService } from '../../services/admin.service';
 import { formatCurrency, formatInteger } from '../../utils/formatters';
 
-const CHART_COLORS = ['#00E58A', '#00A86B', '#65A8FF', '#F5B942', '#929B96'];
 const STATUS_COLORS: Record<string, string> = {
   approved: '#00D68F',
   pending: '#F5B942',
@@ -332,12 +331,8 @@ export function AdminDashboardPage() {
                     <XAxis dataKey="month" stroke="#929B96" fontSize={12} />
                     <YAxis stroke="#929B96" fontSize={12} />
                     <Tooltip
-                      contentStyle={{
-                        backgroundColor: '#101714',
-                        border: '1px solid rgba(255,255,255,0.12)',
-                        borderRadius: '8px',
-                        color: '#F5F7F5',
-                      }}
+                      wrapperStyle={{ zIndex: 30, outline: 'none' }}
+                      content={<NivaraChartTooltip valueFormatter={(v) => formatCurrency(v)} />}
                     />
                     <Area
                       type="monotone"
@@ -375,12 +370,8 @@ export function AdminDashboardPage() {
                     <XAxis dataKey="wardCode" stroke="#929B96" fontSize={12} />
                     <YAxis stroke="#929B96" fontSize={12} />
                     <Tooltip
-                      contentStyle={{
-                        backgroundColor: '#101714',
-                        border: '1px solid rgba(255,255,255,0.12)',
-                        borderRadius: '8px',
-                        color: '#F5F7F5',
-                      }}
+                      wrapperStyle={{ zIndex: 30, outline: 'none' }}
+                      content={<NivaraChartTooltip valueFormatter={(v) => formatCurrency(v)} />}
                     />
                     <Bar
                       dataKey="totalCollected"
@@ -415,35 +406,10 @@ export function AdminDashboardPage() {
                 description="Category proportions populate when properties are submitted."
               />
             ) : (
-              <div className="h-64 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={propDist.byPropertyType}
-                      dataKey="count"
-                      nameKey="propertyType"
-                      innerRadius={52}
-                      outerRadius={88}
-                      paddingAngle={3}
-                    >
-                      {propDist.byPropertyType.map((entry, idx) => (
-                        <Cell
-                          key={entry.propertyType}
-                          fill={CHART_COLORS[idx % CHART_COLORS.length]}
-                        />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: '#101714',
-                        border: '1px solid rgba(255,255,255,0.12)',
-                        borderRadius: '8px',
-                        color: '#F5F7F5',
-                      }}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
+              <PropertyDistributionChart
+                items={propDist.byPropertyType}
+                total={propDist.total}
+              />
             )}
           </PremiumCard>
 
@@ -477,12 +443,8 @@ export function AdminDashboardPage() {
                       width={88}
                     />
                     <Tooltip
-                      contentStyle={{
-                        backgroundColor: '#101714',
-                        border: '1px solid rgba(255,255,255,0.12)',
-                        borderRadius: '8px',
-                        color: '#F5F7F5',
-                      }}
+                      wrapperStyle={{ zIndex: 30, outline: 'none' }}
+                      content={<NivaraChartTooltip />}
                     />
                     <Bar dataKey="count" name="Properties" radius={[0, 4, 4, 0]}>
                       {propDist.byVerificationStatus.map((entry) => (

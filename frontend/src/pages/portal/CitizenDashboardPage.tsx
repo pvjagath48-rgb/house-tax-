@@ -22,6 +22,7 @@ import {
   YAxis,
 } from 'recharts';
 import { getMotionProps, slideUpVariants } from '../../animations/motion';
+import { NivaraChartTooltip } from '../../components/charts/NivaraChartTooltip';
 import { EmptyState, ErrorState } from '../../components/feedback/EmptyState';
 import { SkeletonLoader } from '../../components/feedback/SkeletonLoader';
 import { StatusBadge } from '../../components/portal/StatusBadge';
@@ -298,12 +299,8 @@ export function CitizenDashboardPage() {
                         <XAxis dataKey="year" stroke="#929B96" fontSize={12} />
                         <YAxis stroke="#929B96" fontSize={12} />
                         <RechartsTooltip
-                          contentStyle={{
-                            backgroundColor: '#151D19',
-                            borderColor: 'rgba(255,255,255,0.12)',
-                            borderRadius: '8px',
-                            color: '#F5F7F5',
-                          }}
+                          wrapperStyle={{ zIndex: 30, outline: 'none' }}
+                          content={<NivaraChartTooltip valueFormatter={(v) => formatCurrency(v)} />}
                         />
                         <Bar
                           dataKey="assessed"

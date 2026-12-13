@@ -25,14 +25,14 @@ import {
   ComposedChart,
   Legend,
   Line,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
 import { AnalyticsFilterBar } from '../../components/admin/AnalyticsFilterBar';
+import { NivaraChartTooltip } from '../../components/charts/NivaraChartTooltip';
+import { PropertyDistributionChart } from '../../components/charts/PropertyDistributionChart';
 import { EmptyState, ErrorState } from '../../components/feedback/EmptyState';
 import { SkeletonLoader } from '../../components/feedback/SkeletonLoader';
 import { OutlineButton } from '../../components/ui/Button';
@@ -44,7 +44,6 @@ import { ApiError } from '../../services/api';
 import type { AnalyticsFilterParams, PeriodComparison } from '../../types/portal';
 import { formatCurrencyExact, formatInteger } from '../../utils/formatters';
 
-const PROPERTY_TYPE_COLORS = ['#00E58A', '#00A86B', '#65A8FF', '#F5B942', '#929B96'];
 const VERIFICATION_COLORS: Record<string, string> = {
   approved: '#00D68F',
   pending: '#F5B942',
@@ -58,14 +57,6 @@ const PAYMENT_STATUS_COLORS: Record<string, string> = {
   failed: '#FF5C5C',
   refunded: '#F97316',
   partially_refunded: '#38BDF8',
-};
-
-const TOOLTIP_STYLE = {
-  backgroundColor: '#101714',
-  border: '1px solid rgba(255,255,255,0.12)',
-  borderRadius: '10px',
-  color: '#F5F7F5',
-  fontSize: '12px',
 };
 
 interface KpiTileProps {
@@ -453,7 +444,10 @@ export function AdminAnalyticsPage() {
                   <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
                   <XAxis dataKey="period" stroke="#929B96" fontSize={12} />
                   <YAxis stroke="#929B96" fontSize={12} />
-                  <Tooltip contentStyle={TOOLTIP_STYLE} />
+                  <Tooltip
+                    wrapperStyle={{ zIndex: 30, outline: 'none' }}
+                    content={<NivaraChartTooltip valueFormatter={(v) => formatCurrencyExact(v)} />}
+                  />
                   <Legend wrapperStyle={{ fontSize: '12px', color: '#929B96' }} />
                   <Area
                     type="monotone"
@@ -517,7 +511,10 @@ export function AdminAnalyticsPage() {
                     <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
                     <XAxis dataKey="wardCode" stroke="#929B96" fontSize={12} />
                     <YAxis stroke="#929B96" fontSize={12} />
-                    <Tooltip contentStyle={TOOLTIP_STYLE} />
+                    <Tooltip
+                      wrapperStyle={{ zIndex: 30, outline: 'none' }}
+                      content={<NivaraChartTooltip valueFormatter={(v) => formatCurrencyExact(v)} />}
+                    />
                     <Legend wrapperStyle={{ fontSize: '12px', color: '#929B96' }} />
                     <Bar
                       dataKey="assessedAmount"
@@ -564,29 +561,10 @@ export function AdminAnalyticsPage() {
                 description="Adjust ward or date filters to inspect property categories."
               />
             ) : (
-              <div className="h-72 w-full" aria-label="Property distribution chart">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={propAnalytics.byPropertyType}
-                      dataKey="count"
-                      nameKey="propertyType"
-                      innerRadius={56}
-                      outerRadius={92}
-                      paddingAngle={3}
-                    >
-                      {propAnalytics.byPropertyType.map((entry, idx) => (
-                        <Cell
-                          key={entry.propertyType}
-                          fill={PROPERTY_TYPE_COLORS[idx % PROPERTY_TYPE_COLORS.length]}
-                        />
-                      ))}
-                    </Pie>
-                    <Tooltip contentStyle={TOOLTIP_STYLE} />
-                    <Legend wrapperStyle={{ fontSize: '12px', color: '#929B96' }} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
+              <PropertyDistributionChart
+                items={propAnalytics.byPropertyType}
+                total={propAnalytics.total}
+              />
             )}
           </PremiumCard>
 
@@ -618,7 +596,10 @@ export function AdminAnalyticsPage() {
                     <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
                     <XAxis dataKey="status" stroke="#929B96" fontSize={12} />
                     <YAxis stroke="#929B96" fontSize={12} />
-                    <Tooltip contentStyle={TOOLTIP_STYLE} />
+                    <Tooltip
+                      wrapperStyle={{ zIndex: 30, outline: 'none' }}
+                      content={<NivaraChartTooltip />}
+                    />
                     <Legend wrapperStyle={{ fontSize: '12px', color: '#929B96' }} />
                     <Bar dataKey="count" name="Transactions" radius={[4, 4, 0, 0]}>
                       {paymentAnalytics.byStatus.map((entry) => (
@@ -662,7 +643,10 @@ export function AdminAnalyticsPage() {
                       fontSize={12}
                       width={92}
                     />
-                    <Tooltip contentStyle={TOOLTIP_STYLE} />
+                    <Tooltip
+                      wrapperStyle={{ zIndex: 30, outline: 'none' }}
+                      content={<NivaraChartTooltip />}
+                    />
                     <Legend wrapperStyle={{ fontSize: '12px', color: '#929B96' }} />
                     <Bar dataKey="count" name="Properties" radius={[0, 4, 4, 0]}>
                       {propAnalytics.byVerificationStatus.map((entry) => (
@@ -723,7 +707,10 @@ export function AdminAnalyticsPage() {
                     <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
                     <XAxis dataKey="label" stroke="#929B96" fontSize={11} />
                     <YAxis stroke="#929B96" fontSize={12} />
-                    <Tooltip contentStyle={TOOLTIP_STYLE} />
+                    <Tooltip
+                      wrapperStyle={{ zIndex: 30, outline: 'none' }}
+                      content={<NivaraChartTooltip valueFormatter={(v) => formatCurrencyExact(v)} />}
+                    />
                     <Legend wrapperStyle={{ fontSize: '12px', color: '#929B96' }} />
                     <Bar
                       dataKey="amount"
@@ -801,7 +788,10 @@ export function AdminAnalyticsPage() {
                     <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
                     <XAxis dataKey="period" stroke="#929B96" fontSize={12} />
                     <YAxis stroke="#929B96" fontSize={12} />
-                    <Tooltip contentStyle={TOOLTIP_STYLE} />
+                    <Tooltip
+                      wrapperStyle={{ zIndex: 30, outline: 'none' }}
+                      content={<NivaraChartTooltip valueFormatter={(v) => formatCurrencyExact(v)} />}
+                    />
                     <Legend wrapperStyle={{ fontSize: '12px', color: '#929B96' }} />
                     <Area
                       type="monotone"
