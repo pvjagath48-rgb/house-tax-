@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
-import {
-  adminManagementService,
+import { invalidateAuthCacheByUserId } from '../middleware/auth.js';
+import { adminManagementService,
   renderReportCsv,
   renderReportPdf,
   type ReportCategory,
@@ -12,6 +12,22 @@ import { UnauthorizedError } from '../utils/errors.js';
 import { sendSuccess } from '../utils/response.js';
 
 export const adminManagementController = {
+  async listUpiPayments(req: Request, res: Response): Promise<void> {
+    const result = await adminManagementService.listUpiSubmissions({ page: Number(req.query.page ?? 1), limit: Number(req.query.limit ?? 20), status: req.query.status ? String(req.query.status) : undefined });
+    sendSuccess(res, { message: 'UPI payment submissions retrieved', data: result.items, meta: { page: Number(req.query.page ?? 1), limit: Number(req.query.limit ?? 20), total: result.total } });
+  },
+
+  async verifyUpiPayment(req: Request, res: Response): Promise<void> {
+    if (!req.user) throw new UnauthorizedError('Authentication required');
+    const result = await adminManagementService.verifyUpiPayment(req.user, String(req.params.id));
+    sendSuccess(res, { message: 'UPI payment verified and receipt issued', data: result });
+  },
+
+  async rejectUpiPayment(req: Request, res: Response): Promise<void> {
+    if (!req.user) throw new UnauthorizedError('Authentication required');
+    const payment = await adminManagementService.rejectUpiPayment(req.user, String(req.params.id), String(req.body.reason));
+    sendSuccess(res, { message: 'UPI payment rejected', data: { payment } });
+  },
   async toggleCitizenStatus(req: Request, res: Response): Promise<void> {
     if (!req.user) throw new UnauthorizedError('Authentication required');
     const updated = await adminManagementService.toggleCitizenStatus(
@@ -20,6 +36,7 @@ export const adminManagementController = {
       Boolean(req.body.isActive),
       req.ip,
     );
+    invalidateAuthCacheByUserId(updated.id);
     sendSuccess(res, {
       message: updated.is_active ? 'Citizen account reactivated' : 'Citizen account deactivated',
       data: { citizen: updated },
@@ -214,6 +231,7 @@ export const adminManagementController = {
       req.body.role,
       req.ip,
     );
+    invalidateAuthCacheByUserId(updated.id);
     sendSuccess(res, {
       message: 'User role updated',
       data: { user: updated },

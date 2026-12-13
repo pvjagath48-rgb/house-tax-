@@ -8,6 +8,11 @@ export interface SupabaseGateway {
   getAdminClient(): SupabaseClient;
 }
 
+let cachedAnonKey: string | null = null;
+let cachedAnonClient: SupabaseClient | null = null;
+let cachedAdminKey: string | null = null;
+let cachedAdminClient: SupabaseClient | null = null;
+
 const defaultGateway: SupabaseGateway = {
   getAnonClient() {
     if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
@@ -16,12 +21,17 @@ const defaultGateway: SupabaseGateway = {
         'SUPABASE_NOT_CONFIGURED',
       );
     }
-    return createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-    });
+    const cacheKey = `${env.SUPABASE_URL}::${env.SUPABASE_ANON_KEY}`;
+    if (!cachedAnonClient || cachedAnonKey !== cacheKey) {
+      cachedAnonKey = cacheKey;
+      cachedAnonClient = createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+        },
+      });
+    }
+    return cachedAnonClient;
   },
 
   getUserClient(accessToken: string) {
@@ -51,12 +61,17 @@ const defaultGateway: SupabaseGateway = {
         'SUPABASE_ADMIN_NOT_CONFIGURED',
       );
     }
-    return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-    });
+    const cacheKey = `${env.SUPABASE_URL}::${env.SUPABASE_SERVICE_ROLE_KEY}`;
+    if (!cachedAdminClient || cachedAdminKey !== cacheKey) {
+      cachedAdminKey = cacheKey;
+      cachedAdminClient = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+        },
+      });
+    }
+    return cachedAdminClient;
   },
 };
 
@@ -68,6 +83,14 @@ export function setSupabaseGateway(custom: SupabaseGateway): void {
 
 export function resetSupabaseGateway(): void {
   activeGateway = defaultGateway;
+  cachedAnonClient = null;
+  cachedAnonKey = null;
+  cachedAdminClient = null;
+  cachedAdminKey = null;
+}
+
+export function isCustomSupabaseGateway(): boolean {
+  return activeGateway !== defaultGateway;
 }
 
 export function getSupabaseAnonClient(): SupabaseClient {

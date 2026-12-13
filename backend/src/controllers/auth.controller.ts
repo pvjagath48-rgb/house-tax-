@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import { invalidateAuthCacheByToken } from '../middleware/auth.js';
 import { authService } from '../services/auth.service.js';
 import { UnauthorizedError } from '../utils/errors.js';
 import { sendSuccess } from '../utils/response.js';
@@ -26,6 +27,7 @@ export const authController = {
       throw new UnauthorizedError('Authentication required');
     }
     await authService.logout(req.user.accessToken);
+    invalidateAuthCacheByToken(req.user.accessToken);
     sendSuccess(res, {
       message: 'Session terminated successfully',
       data: { loggedOut: true },
@@ -54,6 +56,7 @@ export const authController = {
       throw new UnauthorizedError('Valid recovery access token is required to reset password');
     }
     await authService.resetPassword(token, req.body.newPassword);
+    invalidateAuthCacheByToken(token);
     sendSuccess(res, {
       message: 'Password updated successfully',
       data: { updated: true },

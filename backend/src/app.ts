@@ -1,9 +1,7 @@
 import cors from 'cors';
 import express from 'express';
-import swaggerUi from 'swagger-ui-express';
 import { env } from './config/env.js';
 import { httpLogger } from './config/logger.js';
-import { openApiSpec } from './config/swagger.js';
 import { authenticateUser, requireAdmin } from './middleware/auth.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { notFoundHandler } from './middleware/notFound.js';
@@ -90,10 +88,56 @@ export function createApp() {
 
   if (env.ENABLE_SWAGGER) {
     const docsGuard = env.NODE_ENV === 'production' ? [authenticateUser, requireAdmin] : [];
-    app.get('/api/docs.json', ...docsGuard, (_req, res) => {
-      res.status(200).json(openApiSpec);
+    let swaggerPromise: Promise<{
+      serve: express.RequestHandler[];
+      setup: express.RequestHandler;
+      spec: unknown;
+    }> | null = null;
+
+    const loadSwagger = () => {
+      if (!swaggerPromise) {
+        swaggerPromise = Promise.all([
+          import('swagger-ui-express'),
+          import('./config/swagger.js'),
+        ]).then(([swaggerMod, specMod]) => ({
+          serve: swaggerMod.default.serve,
+          setup: swaggerMod.default.setup(specMod.openApiSpec),
+          spec: specMod.openApiSpec,
+        }));
+      }
+      return swaggerPromise;
+    };
+
+    app.get('/api/docs.json', ...docsGuard, async (_req, res, next) => {
+      try {
+        const loaded = await loadSwagger();
+        res.status(200).json(loaded.spec);
+      } catch (err) {
+        next(err);
+      }
     });
-    app.use('/api/docs', ...docsGuard, swaggerUi.serve, swaggerUi.setup(openApiSpec));
+    app.use('/api/docs', ...docsGuard, async (req, res, next) => {
+      try {
+        const loaded = await loadSwagger();
+        const runChain = [...loaded.serve, loaded.setup];
+        let idx = 0;
+        const dispatch = (err?: unknown) => {
+          if (err) {
+            next(err);
+            return;
+          }
+          const handler = runChain[idx++];
+          if (!handler) {
+            next();
+            return;
+          }
+          handler(req, res, dispatch);
+        };
+        dispatch();
+      } catch (err) {
+        next(err);
+      }
+    });
   }
 
   app.use(notFoundHandler);

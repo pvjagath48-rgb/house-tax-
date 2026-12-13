@@ -16,6 +16,9 @@ import type {
 import { mapDatabaseError } from '../utils/databaseError.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../utils/errors.js';
 import { analyticsService } from './analytics.service.js';
+import { paymentRepository } from '../repositories/payment.repository.js';
+import { communicationService } from './communication.service.js';
+import { randomUUID } from 'node:crypto';
 
 export type ReportCategory =
   | 'property_registration'
@@ -85,6 +88,44 @@ export function renderReportPdf(
 }
 
 export const adminManagementService = {
+  async listUpiSubmissions(params: { page: number; limit: number; status?: string }) {
+    const client = getSupabaseAdminClient();
+    const result = await paymentRepository.listUpiSubmissions(client, params);
+    const [profiles, assessments] = await Promise.all([
+      client.from('profiles').select('id, full_name, email'),
+      client.from('tax_assessments').select('id, assessment_number, property_id, financial_year'),
+    ]);
+    const profileMap = new Map((profiles.data ?? []).map((p) => [p.id, p]));
+    const assessmentMap = new Map((assessments.data ?? []).map((a) => [a.id, a]));
+    return { ...result, items: result.items.map((payment) => ({ ...payment, citizen: profileMap.get(payment.citizen_id) ?? null, assessment: assessmentMap.get(payment.assessment_id) ?? null })) };
+  },
+
+  async verifyUpiPayment(actor: AuthenticatedUser, paymentId: string) {
+    const client = getSupabaseAdminClient();
+    const payment = await paymentRepository.findById(client, paymentId);
+    if (!payment) throw new NotFoundError('Payment submission not found');
+    const assessment = await client.from('tax_assessments').select('*').eq('id', payment.assessment_id).single();
+    if (assessment.error || !assessment.data) throw new NotFoundError('Assessment not found');
+    const property = await client.from('properties').select('*').eq('id', assessment.data.property_id).single();
+    const profile = await client.from('profiles').select('*').eq('id', payment.citizen_id).single();
+    const receiptNumber = `RCPT-${new Date().getFullYear()}-${randomUUID().slice(0, 8).toUpperCase()}`;
+    const result = await paymentRepository.verifyUpi(client, { paymentId, adminId: actor.id, receiptNumber, snapshot: { platformName: 'NIVARA', citizenName: profile.data?.full_name ?? 'Citizen', citizenEmail: profile.data?.email ?? '', propertyNumber: property.data?.property_number ?? 'N/A', propertyAddress: property.data ? `${property.data.address_line}, ${property.data.city} ${property.data.postal_code}` : 'N/A', assessmentNumber: assessment.data.assessment_number, financialYear: assessment.data.financial_year, amountPaid: payment.amount, paymentReference: payment.transaction_reference, paymentMethod: 'UPI' } });
+    if (!result.already_processed) {
+      await Promise.all([
+        auditRepository.record(client, { actorId: actor.id, action: 'payment.verify_upi', entityType: 'payment', entityId: paymentId, details: { transactionReference: payment.transaction_reference, amount: payment.amount } }),
+        communicationService.dispatchEvent({ userId: payment.citizen_id, recipientEmail: profile.data?.email, category: 'payment', type: 'payment_verified', title: 'UPI payment verified', message: `Your UPI payment ${payment.transaction_reference} has been verified.`, entityType: 'payment', entityId: paymentId, templateName: 'payment_confirmation', templateData: { citizenName: profile.data?.full_name ?? 'Citizen', amount: `INR ${payment.amount}`, paymentReference: payment.transaction_reference }, dedupeKey: `upi_verified:${paymentId}` }),
+      ]);
+    }
+    return result;
+  },
+
+  async rejectUpiPayment(actor: AuthenticatedUser, paymentId: string, reason: string) {
+    const client = getSupabaseAdminClient();
+    const payment = await paymentRepository.rejectUpi(client, paymentId, actor.id, reason);
+    if (!payment) throw new ConflictError('Payment is no longer awaiting verification');
+    await auditRepository.record(client, { actorId: actor.id, action: 'payment.reject_upi', entityType: 'payment', entityId: paymentId, details: { reason } });
+    return payment;
+  },
   async toggleCitizenStatus(
     actor: AuthenticatedUser,
     citizenId: string,

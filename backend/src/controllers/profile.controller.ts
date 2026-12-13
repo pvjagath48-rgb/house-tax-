@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Request, Response } from 'express';
 import { env } from '../config/env.js';
 import { getSupabaseAdminClient } from '../config/supabase.js';
+import { invalidateAuthCacheByUserId } from '../middleware/auth.js';
 import { notificationRepository } from '../repositories/notification.repository.js';
 import { profileRepository } from '../repositories/profile.repository.js';
 import { BadRequestError, UnauthorizedError } from '../utils/errors.js';
@@ -14,8 +15,7 @@ export const profileController = {
       throw new UnauthorizedError('Authentication required');
     }
     const adminClient = getSupabaseAdminClient();
-    const profile =
-      (await profileRepository.findById(adminClient, req.user.id)) ?? req.user.profile;
+    const profile = req.user.profile;
     let avatarSignedUrl: string | null = null;
     if (profile.avatar_url) {
       const { data } = await adminClient.storage
@@ -46,6 +46,7 @@ export const profileController = {
     if (req.body.wardId !== undefined) patch.ward_id = req.body.wardId;
 
     const updated = await profileRepository.updateOwn(getSupabaseAdminClient(), req.user.id, patch);
+    invalidateAuthCacheByUserId(req.user.id);
     sendSuccess(res, {
       message: 'Profile updated successfully',
       data: { profile: updated },
@@ -84,6 +85,7 @@ export const profileController = {
     const updated = await profileRepository.updateOwn(adminClient, req.user.id, {
       avatar_url: storagePath,
     });
+    invalidateAuthCacheByUserId(req.user.id);
     const { data: signed } = await adminClient.storage
       .from('property-documents')
       .createSignedUrl(storagePath, env.SIGNED_URL_TTL_SECONDS);

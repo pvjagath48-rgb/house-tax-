@@ -4,33 +4,95 @@ import {
   Suspense,
   useEffect,
   useRef,
+  useState,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createCinematicHeroTimeline } from '../../animations/gsap';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { scrollToSectionById } from '../../utils/formatters';
-
-const ArchitecturalScene = lazy(() => import('./ArchitecturalScene').then((module) => ({
-  default: module.ArchitecturalScene,
-})));
 import { PageContainer } from '../layout/PageContainer';
 import { OutlineButton, PrimaryButton } from '../ui/Button';
+import { ScenePlaceholder } from './ScenePlaceholder';
+
+const ArchitecturalScene = lazy(() =>
+  import('./ArchitecturalScene').then((module) => ({
+    default: module.ArchitecturalScene,
+  })),
+);
 
 export function HeroSection() {
   const heroRef = useRef<HTMLElement>(null);
   const architectureRef = useRef<HTMLDivElement>(null);
+  const heroBoundsRef = useRef<{ left: number; top: number; width: number; height: number } | null>(
+    null,
+  );
   const navigate = useNavigate();
   const reducedMotion = useReducedMotion();
+  const [mount3D, setMount3D] = useState(false);
 
   useEffect(() => {
     const ctx = createCinematicHeroTimeline(heroRef.current);
     return () => ctx?.revert();
   }, []);
 
+  useEffect(() => {
+    if (reducedMotion || typeof window === 'undefined') return;
+    let cancelled = false;
+    let timerId = 0;
+
+    // Wait for initial window load before compiling WebGL so FCP, LCP, and loadEvent finish unblocked
+    const triggerMount = () => {
+      if (cancelled) return;
+      if (typeof window.requestIdleCallback === 'function') {
+        const idleId = window.requestIdleCallback(
+          () => {
+            if (!cancelled) setMount3D(true);
+          },
+          { timeout: 600 },
+        );
+        return () => window.cancelIdleCallback(idleId);
+      }
+      timerId = window.setTimeout(() => {
+        if (!cancelled) setMount3D(true);
+      }, 280);
+      return () => window.clearTimeout(timerId);
+    };
+
+    let cancelIdle: (() => void) | undefined;
+    const onLoad = () => {
+      timerId = window.setTimeout(() => {
+        cancelIdle = triggerMount();
+      }, 150);
+    };
+
+    if (document.readyState === 'complete') {
+      onLoad();
+    } else {
+      window.addEventListener('load', onLoad, { once: true });
+    }
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener('load', onLoad);
+      if (timerId) window.clearTimeout(timerId);
+      cancelIdle?.();
+    };
+  }, [reducedMotion]);
+
   const handleArchitectureMove = (event: ReactPointerEvent<HTMLElement>) => {
-    if (reducedMotion || !architectureRef.current) return;
-    const bounds = event.currentTarget.getBoundingClientRect();
+    if (!mount3D && !reducedMotion) {
+      setMount3D(true);
+    }
+    if (reducedMotion || !architectureRef.current || event.pointerType === 'touch') return;
+    const bounds = heroBoundsRef.current ?? event.currentTarget.getBoundingClientRect();
+    if (bounds.width <= 0 || bounds.height <= 0) return;
+    heroBoundsRef.current = {
+      left: bounds.left,
+      top: bounds.top,
+      width: bounds.width,
+      height: bounds.height,
+    };
     const x = (event.clientX - bounds.left) / bounds.width - 0.5;
     const y = (event.clientY - bounds.top) / bounds.height - 0.5;
     architectureRef.current.style.setProperty('--scene-x', `${x * -7}deg`);
@@ -38,6 +100,7 @@ export function HeroSection() {
   };
 
   const resetArchitecture = () => {
+    heroBoundsRef.current = null;
     architectureRef.current?.style.setProperty('--scene-x', '0deg');
     architectureRef.current?.style.setProperty('--scene-y', '0deg');
   };
@@ -57,9 +120,16 @@ export function HeroSection() {
         <div className="absolute inset-0 nivara-grid-bg opacity-35" />
         <div className="absolute inset-0 nivara-contour-bg opacity-80" />
         <div ref={architectureRef} className="hero-architecture" aria-hidden="true">
-          <Suspense fallback={<div className="cinematic-3d-fallback" />}>
-            <ArchitecturalScene mode="hero" />
-          </Suspense>
+          {mount3D ? (
+            <Suspense fallback={<ScenePlaceholder label="Loading 3D Residence…" />}>
+              <ArchitecturalScene mode="hero" />
+            </Suspense>
+          ) : (
+            <ScenePlaceholder
+              label={reducedMotion ? 'Architectural Preview' : 'Initializing 3D Residence…'}
+              showStatus={!reducedMotion}
+            />
+          )}
         </div>
         <div
           aria-hidden="true"

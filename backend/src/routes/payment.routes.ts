@@ -3,7 +3,7 @@ import { paymentController } from '../controllers/payment.controller.js';
 import { authenticateUser } from '../middleware/auth.js';
 import { asyncHandler, validateRequest } from '../middleware/validate.js';
 import { paginationQuerySchema, uuidParamSchema } from '../validators/common.validator.js';
-import { createOrderSchema, verifyPaymentSchema } from '../validators/payment.validator.js';
+import { createOrderSchema, submitUpiPaymentSchema, verifyPaymentSchema } from '../validators/payment.validator.js';
 
 const paymentRouter = Router();
 
@@ -13,6 +13,12 @@ paymentRouter.post('/webhook', asyncHandler(paymentController.webhook));
 paymentRouter.use(authenticateUser);
 
 paymentRouter.get('/config', paymentController.getConfig);
+
+paymentRouter.post(
+  '/upi/submit',
+  validateRequest({ body: submitUpiPaymentSchema }),
+  asyncHandler(paymentController.submitUpi),
+);
 
 paymentRouter.post(
   '/create-order',

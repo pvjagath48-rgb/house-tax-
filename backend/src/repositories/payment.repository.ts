@@ -1,8 +1,43 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { randomUUID } from 'node:crypto';
 import type { PaymentRecord, PaymentWebhookEventRecord } from '../types/domain.js';
 import { mapDatabaseError } from '../utils/databaseError.js';
 
 export const paymentRepository = {
+  async createUpiSubmission(client: SupabaseClient, input: Record<string, unknown>): Promise<PaymentRecord> {
+    const { data, error } = await client.from('payments').insert({
+      ...input,
+      provider: 'upi_qr',
+      is_simulated: false,
+      gateway_mode: 'live',
+      gateway_order_id: `NIVARA-UPI-${randomUUID()}`,
+      status: 'pending_verification',
+      submitted_at: new Date().toISOString(),
+    }).select('*').single<PaymentRecord>();
+    if (error) throw mapDatabaseError(error, 'Failed to submit UPI payment details');
+    return data;
+  },
+
+  async listUpiSubmissions(client: SupabaseClient, params: { page: number; limit: number; status?: string }) {
+    const from = (params.page - 1) * params.limit;
+    let query = client.from('payments').select('*', { count: 'exact' }).eq('provider', 'upi_qr').order('submitted_at', { ascending: false }).range(from, from + params.limit - 1);
+    if (params.status) query = query.eq('status', params.status);
+    const { data, error, count } = await query.returns<PaymentRecord[]>();
+    if (error) throw mapDatabaseError(error, 'Failed to load UPI payment submissions');
+    return { items: data ?? [], total: count ?? 0 };
+  },
+
+  async rejectUpi(client: SupabaseClient, id: string, adminId: string, reason: string) {
+    const { data, error } = await client.from('payments').update({ status: 'rejected', rejection_reason: reason, rejected_by: adminId, rejected_at: new Date().toISOString() }).eq('id', id).eq('provider', 'upi_qr').eq('status', 'pending_verification').select('*').maybeSingle<PaymentRecord>();
+    if (error) throw mapDatabaseError(error, 'Failed to reject UPI payment');
+    return data;
+  },
+
+  async verifyUpi(client: SupabaseClient, params: { paymentId: string; adminId: string; receiptNumber: string; snapshot: Record<string, unknown> }) {
+    const { data, error } = await client.rpc('verify_upi_payment', { p_payment_id: params.paymentId, p_admin_id: params.adminId, p_receipt_number: params.receiptNumber, p_receipt_snapshot: params.snapshot });
+    if (error) throw mapDatabaseError(error, 'Failed to verify UPI payment');
+    return (Array.isArray(data) ? data[0] : data) as { payment_id: string; receipt_id: string; already_processed: boolean };
+  },
   async findByIdempotencyKey(
     client: SupabaseClient,
     idempotencyKey: string,

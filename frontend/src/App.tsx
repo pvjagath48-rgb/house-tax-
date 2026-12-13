@@ -1,21 +1,34 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
-import { DesktopCursor } from './components/common/DesktopCursor';
 import { LoadingSpinner } from './components/feedback/LoadingSpinner';
 import { ToastProvider } from './components/feedback/Toast';
 import { AuthProvider } from './context/AuthContext';
 import { ReducedMotionProvider } from './context/ReducedMotionContext';
-import { AdminLoginPage } from './pages/admin/AdminLoginPage';
-import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
-import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { LandingPage } from './pages/LandingPage';
-import { LegalInfoPage } from './pages/LegalInfoPage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { UnauthorizedPage } from './pages/UnauthorizedPage';
+
+const DesktopCursor = lazy(() =>
+  import('./components/common/DesktopCursor').then((mod) => ({ default: mod.DesktopCursor })),
+);
+const AdminLoginPage = lazy(() =>
+  import('./pages/admin/AdminLoginPage').then((mod) => ({ default: mod.AdminLoginPage })),
+);
+const ForgotPasswordPage = lazy(() =>
+  import('./pages/auth/ForgotPasswordPage').then((mod) => ({ default: mod.ForgotPasswordPage })),
+);
+const ResetPasswordPage = lazy(() =>
+  import('./pages/auth/ResetPasswordPage').then((mod) => ({ default: mod.ResetPasswordPage })),
+);
+const LegalInfoPage = lazy(() =>
+  import('./pages/LegalInfoPage').then((mod) => ({ default: mod.LegalInfoPage })),
+);
+const UnauthorizedPage = lazy(() =>
+  import('./pages/UnauthorizedPage').then((mod) => ({ default: mod.UnauthorizedPage })),
+);
 
 const DesignSystemShowcasePage = lazy(() =>
   import('./pages/DesignSystemShowcasePage').then((mod) => ({
@@ -180,11 +193,39 @@ const ADMIN_ROLES = ['admin', 'super_admin'] as const;
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
+      staleTime: 30_000,
+      gcTime: 5 * 60_000,
       retry: 1,
       refetchOnWindowFocus: false,
     },
   },
 });
+
+function FinePointerCursorGate() {
+  const [enableDesktopCursor, setEnableDesktopCursor] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const finePointer = window.matchMedia('(pointer: fine) and (hover: hover)');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => setEnableDesktopCursor(finePointer.matches && !reduced.matches);
+    sync();
+    finePointer.addEventListener('change', sync);
+    reduced.addEventListener('change', sync);
+    return () => {
+      finePointer.removeEventListener('change', sync);
+      reduced.removeEventListener('change', sync);
+    };
+  }, []);
+
+  if (!enableDesktopCursor) return null;
+
+  return (
+    <Suspense fallback={null}>
+      <DesktopCursor />
+    </Suspense>
+  );
+}
 
 export function App() {
   return (
@@ -193,7 +234,7 @@ export function App() {
         <QueryClientProvider client={queryClient}>
           <AuthProvider>
             <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-              <DesktopCursor />
+              <FinePointerCursorGate />
               <Suspense
                 fallback={
                   <div className="flex min-h-screen items-center justify-center bg-[var(--color-bg-primary)]">

@@ -1,12 +1,10 @@
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Compass, Layers, Maximize2, ShieldCheck } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { ensureGsapRegistered, revealMaskedText, revealOnScroll } from '../../animations/gsap';
-import { scrollToPositionWithLenis } from '../../animations/lenis';
+import { loadGsapBundle, revealMaskedText, revealOnScroll } from '../../animations/gsap';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { PageContainer, Section } from '../layout/PageContainer';
 import type { ArchitecturalDetailKey } from './ArchitecturalScene';
+import { ScenePlaceholder } from './ScenePlaceholder';
 
 const ArchitecturalScene = lazy(() =>
   import('./ArchitecturalScene').then((module) => ({
@@ -98,6 +96,35 @@ export function ScrollStorySection() {
   const reducedMotion = useReducedMotion();
   const [activeChapter, setActiveChapter] = useState(0);
   const [selectedDetail, setSelectedDetail] = useState<ArchitecturalDetailKey | null>(null);
+  const [shouldMountStory3D, setShouldMountStory3D] = useState(false);
+
+  useEffect(() => {
+    if (reducedMotion || shouldMountStory3D) return;
+    const node = triggerRef.current;
+    if (!node || typeof IntersectionObserver !== 'function') return;
+
+    let mountTimer = 0;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          // Slight settle delay avoids spinning up a second WebGL context mid-anchor scroll
+          mountTimer = window.setTimeout(() => {
+            setShouldMountStory3D(true);
+            observer.disconnect();
+          }, 180);
+        } else if (mountTimer) {
+          window.clearTimeout(mountTimer);
+          mountTimer = 0;
+        }
+      },
+      { threshold: 0.12 },
+    );
+    observer.observe(node);
+    return () => {
+      if (mountTimer) window.clearTimeout(mountTimer);
+      observer.disconnect();
+    };
+  }, [reducedMotion, shouldMountStory3D]);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -114,51 +141,65 @@ export function ScrollStorySection() {
       stagger: 0.1,
     });
 
-    if (reducedMotion || !ensureGsapRegistered()) {
+    if (reducedMotion) {
       return () => {
         introReveal?.revert();
         maskReveal?.revert();
       };
     }
 
-    const mm = gsap.matchMedia();
+    let disposed = false;
+    let mm: ReturnType<Awaited<ReturnType<typeof loadGsapBundle>> extends infer B
+      ? B extends { gsap: infer G }
+        ? G extends { matchMedia: () => infer R }
+          ? () => R
+          : never
+        : never
+      : never> | null = null;
 
-    // Desktop (>= 1024px): smooth GSAP ScrollTrigger-driven 3D story progression
-    mm.add('(min-width: 1024px)', () => {
-      const st = ScrollTrigger.create({
-        trigger: triggerEl,
-        start: 'top top',
-        end: 'bottom bottom',
-        scrub: 0.55,
-        onUpdate: (self) => {
-          storyProgressRef.current = self.progress;
-          if (progressBarRef.current) {
-            progressBarRef.current.style.transform = `scaleX(${Math.max(0.06, self.progress)})`;
-          }
-          const nextIdx = Math.min(
-            CHAPTERS.length - 1,
-            Math.floor(self.progress * CHAPTERS.length),
-          );
-          setActiveChapter((prev) => (prev === nextIdx ? prev : nextIdx));
-        },
+    void loadGsapBundle().then((bundle) => {
+      if (disposed || !bundle) return;
+      const { gsap, ScrollTrigger } = bundle;
+      const matcher = gsap.matchMedia();
+      mm = matcher;
+
+      // Desktop (>= 1024px): smooth GSAP ScrollTrigger-driven 3D story progression
+      matcher.add('(min-width: 1024px)', () => {
+        const st = ScrollTrigger.create({
+          trigger: triggerEl,
+          start: 'top top',
+          end: 'bottom bottom',
+          scrub: 0.55,
+          onUpdate: (self) => {
+            storyProgressRef.current = self.progress;
+            if (progressBarRef.current) {
+              progressBarRef.current.style.transform = `scaleX(${Math.max(0.06, self.progress)})`;
+            }
+            const nextIdx = Math.min(
+              CHAPTERS.length - 1,
+              Math.floor(self.progress * CHAPTERS.length),
+            );
+            setActiveChapter((prev) => (prev === nextIdx ? prev : nextIdx));
+          },
+        });
+
+        return () => {
+          st.kill();
+        };
       });
 
-      return () => {
-        st.kill();
-      };
-    });
+      // Mobile & Tablet (< 1024px): natural vertical flow without tall pin traps
+      matcher.add('(max-width: 1023px)', () => {
+        storyProgressRef.current = 0.58;
+        return () => {};
+      });
 
-    // Ensure ScrollTrigger positions stay synced after layout settles
-    ScrollTrigger.refresh();
-
-    // Mobile & Tablet (< 1024px): natural vertical flow without tall pin traps
-    mm.add('(max-width: 1023px)', () => {
-      storyProgressRef.current = 0.58;
-      return () => {};
+      ScrollTrigger.refresh();
     });
 
     return () => {
-      mm.revert();
+      disposed = true;
+      mm?.revert();
       introReveal?.revert();
       maskReveal?.revert();
     };
@@ -171,12 +212,22 @@ export function ScrollStorySection() {
     const scrollable = Math.max(triggerEl.offsetHeight - window.innerHeight, 1);
     const ratio = (index + 0.14) / CHAPTERS.length;
     const targetY = top + scrollable * ratio;
-    if (!scrollToPositionWithLenis(targetY, reducedMotion)) {
-      window.scrollTo({
-        top: targetY,
-        behavior: reducedMotion ? 'auto' : 'smooth',
+    const lenisActive = document.documentElement.classList.contains('lenis');
+    if (lenisActive) {
+      void import('../../animations/lenis').then(({ scrollToPositionWithLenis }) => {
+        if (!scrollToPositionWithLenis(targetY, reducedMotion)) {
+          window.scrollTo({
+            top: targetY,
+            behavior: reducedMotion ? 'auto' : 'smooth',
+          });
+        }
       });
+      return;
     }
+    window.scrollTo({
+      top: targetY,
+      behavior: reducedMotion ? 'auto' : 'smooth',
+    });
   };
 
   const currentChapter = CHAPTERS[activeChapter] ?? CHAPTERS[0]!;
@@ -274,15 +325,19 @@ export function ScrollStorySection() {
 
                 {/* Center 3D House Stage */}
                 <div className="order-1 h-[48svh] min-h-[320px] lg:order-2 lg:col-span-5 lg:h-[76svh]">
-                  <Suspense fallback={<div className="cinematic-3d-fallback h-full" />}>
-                    <div className="cinematic-3d h-full w-full">
-                      <ArchitecturalScene
-                        mode="story"
-                        storyProgressRef={storyProgressRef}
-                        activeDetail={selectedDetail}
-                      />
-                    </div>
-                  </Suspense>
+                  {shouldMountStory3D ? (
+                    <Suspense fallback={<ScenePlaceholder label="Loading 3D Architectural Story…" />}>
+                      <div className="cinematic-3d h-full w-full">
+                        <ArchitecturalScene
+                          mode="story"
+                          storyProgressRef={storyProgressRef}
+                          activeDetail={selectedDetail}
+                        />
+                      </div>
+                    </Suspense>
+                  ) : (
+                    <ScenePlaceholder label="Scroll for Interactive 3D Story" />
+                  )}
                 </div>
 
                 {/* Right Synchronized Chapter & Property Management Dossier */}

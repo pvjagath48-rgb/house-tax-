@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { initLenisSmoothScroll } from '../animations/lenis';
+import { HeroSection } from '../components/landing/HeroSection';
 import { AssessmentPaymentShowcase } from '../components/landing/AssessmentPaymentShowcase';
 import { AudienceSection } from '../components/landing/AudienceSection';
 import { FeaturesSection } from '../components/landing/FeaturesSection';
 import { FinalCtaSection } from '../components/landing/FinalCtaSection';
-import { HeroSection } from '../components/landing/HeroSection';
 import { LandingFooter } from '../components/landing/LandingFooter';
 import { ProcessSection } from '../components/landing/ProcessSection';
 import { StatisticsSection } from '../components/landing/StatisticsSection';
@@ -18,6 +17,7 @@ import { useReducedMotion } from '../hooks/useReducedMotion';
 import { PublicLayout } from '../layouts/PublicLayout';
 import { scrollToSectionById } from '../utils/formatters';
 
+
 const TRACKED_SECTIONS = ['home', 'about', 'services', 'how-it-works', 'contact'] as const;
 
 export function LandingPage() {
@@ -28,7 +28,18 @@ export function LandingPage() {
 
   useEffect(() => {
     if (reducedMotion) return;
-    return initLenisSmoothScroll();
+    let cancelled = false;
+    let cleanup: (() => void) | undefined;
+
+    void import('../animations/lenis').then(({ initLenisSmoothScroll }) => {
+      if (cancelled) return;
+      cleanup = initLenisSmoothScroll();
+    });
+
+    return () => {
+      cancelled = true;
+      cleanup?.();
+    };
   }, [reducedMotion]);
 
   useEffect(() => {
@@ -41,23 +52,49 @@ export function LandingPage() {
   }, [location.hash, reducedMotion]);
 
   useEffect(() => {
-    const onScroll = () => {
+    let sectionTops: Array<{ id: string; top: number }> = [];
+    let rafPending = false;
+
+    const measureSections = () => {
+      sectionTops = TRACKED_SECTIONS.map((id) => {
+        const el = document.getElementById(id);
+        return { id, top: el ? el.offsetTop : Number.POSITIVE_INFINITY };
+      });
+    };
+
+    const computeActive = () => {
+      rafPending = false;
       const scrollMarker = window.scrollY + 140;
       let current = 'home';
 
-      for (const id of TRACKED_SECTIONS) {
-        const el = document.getElementById(id);
-        if (el && el.offsetTop <= scrollMarker) {
-          current = id;
+      for (const entry of sectionTops) {
+        if (entry.top <= scrollMarker) {
+          current = entry.id;
         }
       }
 
-      setActiveSection(current);
+      setActiveSection((prev) => (prev === current ? prev : current));
     };
 
-    onScroll();
+    const onScroll = () => {
+      if (rafPending) return;
+      rafPending = true;
+      window.requestAnimationFrame(computeActive);
+    };
+
+    const onResize = () => {
+      measureSections();
+      computeActive();
+    };
+
+    measureSections();
+    computeActive();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
+    };
   }, []);
 
   return (
@@ -78,15 +115,17 @@ export function LandingPage() {
       footerContent={<LandingFooter />}
     >
       <HeroSection />
-      <ScrollStorySection />
-      <VisionSection />
-      <StatisticsSection />
-      <FeaturesSection />
-      <AssessmentPaymentShowcase />
-      <ProcessSection />
-      <TransformationSection />
-      <AudienceSection />
-      <FinalCtaSection />
+      <div className="landing-progressive-content">
+        <ScrollStorySection />
+        <VisionSection />
+        <StatisticsSection />
+        <FeaturesSection />
+        <AssessmentPaymentShowcase />
+        <ProcessSection />
+        <TransformationSection />
+        <AudienceSection />
+        <FinalCtaSection />
+      </div>
     </PublicLayout>
   );
 }

@@ -72,7 +72,32 @@ export const paymentService = {
       webhookConfigured: status.webhookConfigured,
       simulatedPaymentsEnabled: env.ENABLE_SIMULATED_PAYMENTS && env.NODE_ENV !== 'production',
       warnings: status.warnings,
+      upiQr: {
+        enabled: Boolean(env.UPI_QR_ASSET_URL),
+        assetUrl: env.UPI_QR_ASSET_URL,
+        instructions: 'Scan the supplied static QR, enter the exact payable amount, then submit your UTR for administrator verification.',
+      },
     };
+  },
+
+  async submitUpiPayment(actor: AuthenticatedUser, input: { assessmentId: string; transactionReference: string; amount: number; paymentDate: string; paymentApp: string; remarks?: string; proofFilePath?: string }) {
+    const adminClient = getSupabaseAdminClient();
+    const bundle = await taxRepository.findAssessmentById(adminClient, input.assessmentId);
+    if (!bundle) throw new NotFoundError('Tax assessment not found');
+    if (bundle.assessment.owner_id !== actor.id) throw new ForbiddenError('You can only submit payment for your own assessment');
+    const payable = toDecimal(bundle.assessment.outstanding_amount).toDecimalPlaces(2);
+    if (!toDecimal(input.amount).toDecimalPlaces(2).eq(payable)) throw new BadRequestError('Submitted amount must exactly match the current outstanding balance', 'AMOUNT_MISMATCH');
+    if (new Date(input.paymentDate).getTime() > Date.now()) throw new BadRequestError('Payment date cannot be in the future', 'INVALID_PAYMENT_DATE');
+    const existing = await adminClient.from('payments').select('id').ilike('transaction_reference', input.transactionReference).maybeSingle();
+    if (existing.data) throw new ConflictError('This UPI transaction reference has already been submitted');
+    const payment = await paymentRepository.createUpiSubmission(adminClient, {
+      assessment_id: bundle.assessment.id, citizen_id: actor.id, idempotency_key: `upi_${actor.id}_${randomUUID()}`,
+      amount: roundMoney(payable), currency: 'INR', transaction_reference: input.transactionReference,
+      payment_date: input.paymentDate, payment_method: input.paymentApp, payment_remarks: input.remarks ?? null,
+      proof_file_path: input.proofFilePath ?? null,
+    });
+    await communicationService.dispatchEvent({ userId: actor.id, recipientEmail: actor.email, category: 'payment', type: 'payment_submitted', title: 'UPI payment submitted', message: `Your payment reference ${input.transactionReference} is awaiting administrator verification.`, entityType: 'payment', entityId: payment.id, templateName: 'admin_announcement', templateData: { title: 'UPI payment submitted', message: 'Your payment is awaiting administrator verification.' }, dedupeKey: `upi_submitted:${payment.id}` });
+    return payment;
   },
 
   async createOrder(
@@ -216,7 +241,7 @@ export const paymentService = {
       };
     }
 
-    const provider = resolvePaymentProvider(payment.provider);
+    const provider = resolvePaymentProvider(payment.provider as 'razorpay' | 'simulated');
     const signatureValid = provider.verifySignature({
       gatewayOrderId: input.gatewayOrderId,
       gatewayPaymentId: input.gatewayPaymentId,

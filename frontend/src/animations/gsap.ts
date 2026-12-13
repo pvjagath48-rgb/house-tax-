@@ -1,21 +1,36 @@
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import type gsap from 'gsap';
 
-let registered = false;
+export interface MotionHandle {
+  revert: () => void;
+}
 
-export function ensureGsapRegistered(): boolean {
+type GsapBundle = {
+  gsap: typeof gsap;
+  ScrollTrigger: typeof import('gsap/ScrollTrigger').ScrollTrigger;
+};
+
+let gsapBundlePromise: Promise<GsapBundle> | null = null;
+
+export function loadGsapBundle(): Promise<GsapBundle | null> {
   if (
     typeof window === 'undefined' ||
     typeof window.matchMedia !== 'function' ||
     typeof window.requestAnimationFrame !== 'function'
   ) {
-    return false;
+    return Promise.resolve(null);
   }
-  if (!registered) {
-    gsap.registerPlugin(ScrollTrigger);
-    registered = true;
+
+  if (!gsapBundlePromise) {
+    gsapBundlePromise = Promise.all([import('gsap'), import('gsap/ScrollTrigger')]).then(
+      ([gsapMod, stMod]) => {
+        const gsapInstance = gsapMod.default;
+        gsapInstance.registerPlugin(stMod.ScrollTrigger);
+        return { gsap: gsapInstance, ScrollTrigger: stMod.ScrollTrigger };
+      },
+    );
   }
-  return true;
+
+  return gsapBundlePromise;
 }
 
 export function prefersReducedMotionQuery(): boolean {
@@ -23,6 +38,37 @@ export function prefersReducedMotionQuery(): boolean {
     return false;
   }
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function runAsyncGsapContext(
+  setup: (bundle: GsapBundle) => void,
+  scope?: Element | object,
+): MotionHandle | null {
+  if (
+    typeof window === 'undefined' ||
+    typeof window.matchMedia !== 'function' ||
+    typeof window.requestAnimationFrame !== 'function'
+  ) {
+    return null;
+  }
+
+  let disposed = false;
+  let ctx: gsap.Context | null = null;
+
+  void loadGsapBundle().then((bundle) => {
+    if (disposed || !bundle) return;
+    ctx = bundle.gsap.context(() => {
+      setup(bundle);
+    }, scope);
+  });
+
+  return {
+    revert: () => {
+      disposed = true;
+      ctx?.revert();
+      ctx = null;
+    },
+  };
 }
 
 export function revealOnScroll(
@@ -34,17 +80,14 @@ export function revealOnScroll(
     stagger?: number;
     start?: string;
   },
-): gsap.Context | null {
-  if (!ensureGsapRegistered()) {
-    return null;
-  }
-  return gsap.context(() => {
+): MotionHandle | null {
+  return runAsyncGsapContext(({ gsap: g }) => {
     if (prefersReducedMotionQuery()) {
-      gsap.set(targets, { opacity: 1, y: 0, clearProps: 'transform' });
+      g.set(targets, { opacity: 1, y: 0, clearProps: 'transform' });
       return;
     }
 
-    gsap.fromTo(
+    g.fromTo(
       targets,
       { opacity: 0, y: options?.y ?? 24 },
       {
@@ -67,111 +110,86 @@ export function revealOnScroll(
 export function heroEntranceTimeline(
   container: HTMLElement | null,
   selectors: string[],
-): gsap.Context | null {
-  if (!container || !ensureGsapRegistered()) return null;
+): MotionHandle | null {
+  if (!container) return null;
 
-  return gsap.context(() => {
-    const targets = selectors.flatMap((selector) =>
-      Array.from(container.querySelectorAll(selector)),
-    );
+  return runAsyncGsapContext(
+    ({ gsap }) => {
+      const targets = selectors.flatMap((selector) =>
+        Array.from(container.querySelectorAll(selector)),
+      );
+      if (targets.length === 0) return;
 
-    if (targets.length === 0) return;
+      if (prefersReducedMotionQuery()) {
+        gsap.set(targets, { opacity: 1, y: 0 });
+        return;
+      }
 
-    if (prefersReducedMotionQuery()) {
-      gsap.set(targets, { opacity: 1, y: 0 });
-      return;
-    }
-
-    gsap.fromTo(
-      targets,
-      { opacity: 0, y: 20 },
-      {
-        opacity: 1,
-        y: 0,
-        duration: 0.7,
-        stagger: 0.1,
-        ease: 'power3.out',
-        clearProps: 'transform',
-      },
-    );
-  }, container);
-}
-
-export function createCinematicHeroTimeline(container: HTMLElement | null): gsap.Context | null {
-  if (!container || !ensureGsapRegistered()) return null;
-
-  return gsap.context(() => {
-    const bg = container.querySelector('.hero-bg-layer');
-    const brand = container.querySelector('.hero-brand-line');
-    const eyebrow = container.querySelector('.hero-eyebrow');
-    const titleLines = container.querySelectorAll('.hero-title-line');
-    const subtitle = container.querySelector('.hero-subtitle');
-    const actions = container.querySelector('.hero-actions');
-    const scrollCue = container.querySelector('.hero-scroll-cue');
-
-    if (prefersReducedMotionQuery()) {
-      gsap.set(
-        [bg, brand, eyebrow, ...Array.from(titleLines), subtitle, actions, scrollCue].filter(
-          Boolean,
-        ),
+      gsap.fromTo(
+        targets,
+        { opacity: 0, y: 20 },
         {
           opacity: 1,
           y: 0,
-          scale: 1,
-        },
-      );
-      return;
-    }
-
-    const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
-
-    if (bg) {
-      tl.fromTo(bg, { opacity: 0.35, scale: 1.07 }, { opacity: 1, scale: 1, duration: 1.25 }, 0);
-    }
-    if (brand) {
-      tl.fromTo(brand, { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: 0.5 }, 0.15);
-    }
-    if (eyebrow) {
-      tl.fromTo(eyebrow, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.55 }, 0.25);
-    }
-    if (titleLines.length > 0) {
-      tl.fromTo(
-        titleLines,
-        { opacity: 0.01, yPercent: 108 },
-        {
-          opacity: 1,
-          yPercent: 0,
-          duration: 0.85,
-          stagger: 0.12,
-          ease: 'power4.out',
+          duration: 0.7,
+          stagger: 0.1,
+          ease: 'power3.out',
           clearProps: 'transform',
         },
-        0.3,
       );
-    }
-    if (subtitle) {
-      tl.fromTo(subtitle, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.65 }, 0.62);
-    }
-    if (actions) {
-      tl.fromTo(actions, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.55 }, 0.78);
-    }
-    if (scrollCue) {
-      tl.fromTo(scrollCue, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5 }, 0.95);
-    }
+    },
+    container,
+  );
+}
 
-    if (bg) {
-      gsap.to(bg, {
-        yPercent: 8,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: container,
-          start: 'top top',
-          end: 'bottom top',
-          scrub: true,
-        },
-      });
-    }
-  }, container);
+export function createCinematicHeroTimeline(container: HTMLElement | null): MotionHandle | null {
+  if (!container) return null;
+
+  return runAsyncGsapContext(
+    ({ gsap }) => {
+      const bg = container.querySelector('.hero-bg-layer');
+      const titleLines = container.querySelectorAll('.hero-title-line');
+      const actions = container.querySelector('.hero-actions');
+
+      if (prefersReducedMotionQuery()) {
+        gsap.set([bg, ...Array.from(titleLines), actions].filter(Boolean), {
+          opacity: 1,
+          y: 0,
+          scale: 1,
+        });
+        return;
+      }
+
+      // Subtle transform reveal keeping initial paint opaque and layout-shift free
+      if (titleLines.length > 0) {
+        gsap.fromTo(
+          titleLines,
+          { y: 6 },
+          {
+            y: 0,
+            duration: 0.5,
+            stagger: 0.06,
+            ease: 'power3.out',
+            clearProps: 'transform',
+          },
+        );
+      }
+
+      if (bg) {
+        gsap.to(bg, {
+          yPercent: 8,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: container,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: true,
+          },
+        });
+      }
+    },
+    container,
+  );
 }
 
 export function revealMaskedText(
@@ -182,17 +200,14 @@ export function revealMaskedText(
     stagger?: number;
     start?: string;
   },
-): gsap.Context | null {
-  if (!ensureGsapRegistered()) {
-    return null;
-  }
-  return gsap.context(() => {
+): MotionHandle | null {
+  return runAsyncGsapContext(({ gsap: g }) => {
     if (prefersReducedMotionQuery()) {
-      gsap.set(targets, { yPercent: 0, opacity: 1, clearProps: 'transform' });
+      g.set(targets, { yPercent: 0, opacity: 1, clearProps: 'transform' });
       return;
     }
 
-    gsap.fromTo(
+    g.fromTo(
       targets,
       { yPercent: 108, opacity: 0.01 },
       {
@@ -219,13 +234,10 @@ export function revealImageFrame(
     duration?: number;
     start?: string;
   },
-): gsap.Context | null {
-  if (!ensureGsapRegistered()) {
-    return null;
-  }
-  return gsap.context(() => {
+): MotionHandle | null {
+  return runAsyncGsapContext(({ gsap: g }) => {
     if (prefersReducedMotionQuery()) {
-      gsap.set(targets, {
+      g.set(targets, {
         clipPath: 'inset(0% 0% 0% 0% round 20px)',
         scale: 1,
         opacity: 1,
@@ -234,7 +246,7 @@ export function revealImageFrame(
       return;
     }
 
-    gsap.fromTo(
+    g.fromTo(
       targets,
       {
         clipPath: 'inset(10% 4% 10% 4% round 20px)',
@@ -261,10 +273,10 @@ export function revealImageFrame(
 export function animateProgressLine(
   lineEl: HTMLElement | null,
   triggerEl: HTMLElement | null,
-): gsap.Context | null {
-  if (!lineEl || !triggerEl || !ensureGsapRegistered()) return null;
+): MotionHandle | null {
+  if (!lineEl || !triggerEl) return null;
 
-  return gsap.context(() => {
+  return runAsyncGsapContext(({ gsap }) => {
     if (prefersReducedMotionQuery()) {
       gsap.set(lineEl, { scaleX: 1, opacity: 1 });
       return;

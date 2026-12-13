@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Eye } from 'lucide-react';
 import { useState } from 'react';
 import { ErrorState } from '../../components/feedback/EmptyState';
@@ -25,15 +25,19 @@ export function AdminPaymentsPage() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [selected, setSelected] = useState<AdminPaymentRecord | null>(null);
+  const [upiOnly, setUpiOnly] = useState(true);
+  const queryClient = useQueryClient();
 
   const paymentsQuery = useQuery({
     queryKey: ['admin', 'payments', { page, search, status, provider, from, to }],
     queryFn: ({ signal }) =>
-      adminService.listPayments(
+      upiOnly ? adminService.listUpiPayments({ page, limit: PAGE_LIMIT, status }, signal) : adminService.listPayments(
         { page, limit: PAGE_LIMIT, search, status, provider, from, to },
         signal,
-      ),
+    ),
   });
+  const verify = useMutation({ mutationFn: (id: string) => adminService.verifyUpiPayment(id), onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['admin', 'payments'] }); setSelected(null); } });
+  const reject = useMutation({ mutationFn: ({ id, reason }: { id: string; reason: string }) => adminService.rejectUpiPayment(id, reason), onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['admin', 'payments'] }); setSelected(null); } });
 
   const columns: DataTableColumn<AdminPaymentRecord>[] = [
     {
@@ -113,8 +117,7 @@ export function AdminPaymentsPage() {
         <div>
           <h1 className="type-h2 text-[var(--color-text-primary)]">Payment Management</h1>
           <p className="type-body-sm mt-1 text-[var(--color-text-secondary)]">
-            Read-only ledger of gateway orders and server-verified settlements. Payment statuses are
-            controlled exclusively by verified gateway callbacks.
+            Manual UPI submissions remain pending until an administrator checks the receiving account.
           </p>
         </div>
 
@@ -142,6 +145,7 @@ export function AdminPaymentsPage() {
               { label: 'Failed', value: 'failed' },
             ]}
           />
+          <button className="rounded-lg border border-[var(--color-emerald-primary)]/30 px-3 py-2 text-sm text-[var(--color-emerald-primary)]" onClick={() => { setUpiOnly(!upiOnly); setPage(1); }}>{upiOnly ? 'Showing UPI QR' : 'Showing all payments'}</button>
           <FilterDropdown
             label="Gateway"
             value={provider}
@@ -242,6 +246,7 @@ export function AdminPaymentsPage() {
                   <dd className="text-xs text-[var(--color-error)]">{selected.failure_reason}</dd>
                 </div>
               )}
+              {selected.provider === 'upi_qr' && selected.status === 'pending_verification' && <div className="sm:col-span-2 flex gap-2 pt-3"><OutlineButton disabled={verify.isPending} onClick={() => { if (window.confirm('Confirm that the payment reached the designated UPI account?')) verify.mutate(selected.id); }}>Verify payment</OutlineButton><OutlineButton disabled={reject.isPending} onClick={() => { const reason = window.prompt('Reason for rejection'); if (reason) reject.mutate({ id: selected.id, reason }); }}>Reject payment</OutlineButton></div>}
             </dl>
           )}
         </Modal>

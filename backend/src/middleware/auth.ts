@@ -1,11 +1,59 @@
+import { createHash } from 'node:crypto';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
+import { env } from '../config/env.js';
 import {
   getSupabaseAdminClient,
   getSupabaseAnonClient,
   getSupabaseUserClient,
+  isCustomSupabaseGateway,
 } from '../config/supabase.js';
 import type { ProfileRecord, UserRole } from '../types/domain.js';
+import { TtlCoalescedCache } from '../utils/cache.js';
 import { ForbiddenError, UnauthorizedError } from '../utils/errors.js';
+
+const PROFILE_AUTH_COLUMNS =
+  'id, email, full_name, phone, address, ward_id, avatar_url, role, is_active, created_at, updated_at';
+
+interface ResolvedAuthContext {
+  user: NonNullable<Request['user']>;
+  userClient: NonNullable<Request['supabaseUserClient']>;
+}
+
+const authSessionCache = new TtlCoalescedCache<ResolvedAuthContext>(
+  15_000,
+  500,
+  () => env.NODE_ENV === 'test' || isCustomSupabaseGateway(),
+);
+
+function hashAccessToken(token: string): string {
+  return createHash('sha256').update(token).digest('hex');
+}
+
+function getTokenRemainingTtlMs(token: string): number {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3 || !parts[1]) return 15_000;
+    const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')) as {
+      exp?: unknown;
+    };
+    if (typeof payload.exp !== 'number') return 15_000;
+    return Math.max(0, Math.min(15_000, payload.exp * 1000 - Date.now() - 1000));
+  } catch {
+    return 15_000;
+  }
+}
+
+export function invalidateAuthCacheByUserId(userId: string): void {
+  authSessionCache.deleteWhere((_key, ctx) => ctx.user.id === userId);
+}
+
+export function invalidateAuthCacheByToken(token: string): void {
+  authSessionCache.delete(hashAccessToken(token));
+}
+
+export function clearAuthCache(): void {
+  authSessionCache.clear();
+}
 
 function extractBearerToken(req: Request): string | null {
   const authHeader = req.headers.authorization;
@@ -17,39 +65,48 @@ function extractBearerToken(req: Request): string | null {
   return token.trim();
 }
 
-async function resolveAuthenticatedUser(token: string) {
-  const anonClient = getSupabaseAnonClient();
-  const { data, error } = await anonClient.auth.getUser(token);
+async function resolveAuthenticatedUser(token: string): Promise<ResolvedAuthContext> {
+  const cacheKey = hashAccessToken(token);
+  const maxTtlMs = getTokenRemainingTtlMs(token);
 
-  if (error || !data?.user) {
-    throw new UnauthorizedError('Invalid or expired access token', 'INVALID_TOKEN');
-  }
+  return authSessionCache.getOrLoad(
+    cacheKey,
+    async () => {
+      const anonClient = getSupabaseAnonClient();
+      const { data, error } = await anonClient.auth.getUser(token);
 
-  const adminClient = getSupabaseAdminClient();
-  const { data: profile, error: profileError } = await adminClient
-    .from('profiles')
-    .select('*')
-    .eq('id', data.user.id)
-    .single<ProfileRecord>();
+      if (error || !data?.user) {
+        throw new UnauthorizedError('Invalid or expired access token', 'INVALID_TOKEN');
+      }
 
-  if (profileError || !profile) {
-    throw new UnauthorizedError('Authenticated user profile not found', 'PROFILE_NOT_FOUND');
-  }
+      const adminClient = getSupabaseAdminClient();
+      const { data: profile, error: profileError } = await adminClient
+        .from('profiles')
+        .select(PROFILE_AUTH_COLUMNS)
+        .eq('id', data.user.id)
+        .single<ProfileRecord>();
 
-  if (!profile.is_active) {
-    throw new ForbiddenError('Account has been deactivated', 'ACCOUNT_INACTIVE');
-  }
+      if (profileError || !profile) {
+        throw new UnauthorizedError('Authenticated user profile not found', 'PROFILE_NOT_FOUND');
+      }
 
-  return {
-    user: {
-      id: data.user.id,
-      email: data.user.email ?? profile.email,
-      role: profile.role,
-      profile,
-      accessToken: token,
+      if (!profile.is_active) {
+        throw new ForbiddenError('Account has been deactivated', 'ACCOUNT_INACTIVE');
+      }
+
+      return {
+        user: {
+          id: data.user.id,
+          email: data.user.email ?? profile.email,
+          role: profile.role,
+          profile,
+          accessToken: token,
+        },
+        userClient: getSupabaseUserClient(token),
+      };
     },
-    userClient: getSupabaseUserClient(token),
-  };
+    maxTtlMs,
+  );
 }
 
 export async function authenticateUser(

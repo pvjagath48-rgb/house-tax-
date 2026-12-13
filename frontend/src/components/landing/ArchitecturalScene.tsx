@@ -10,20 +10,26 @@ import {
 } from 'react';
 import * as THREE from 'three';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { ScenePlaceholder } from './ScenePlaceholder';
 
-function detectWebGLSupport(): boolean {
-  if (typeof document === 'undefined' || typeof WebGLRenderingContext === 'undefined') {
+function isWebGLContextLikelyAvailable(): boolean {
+  if (typeof window === 'undefined' || typeof WebGLRenderingContext === 'undefined') {
     return false;
   }
-  try {
-    const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
-    if (!gl) return false;
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return true;
-  } catch {
-    return false;
-  }
+  return true;
+}
+
+function detectLowPowerDevice(viewportWidth: number): boolean {
+  if (viewportWidth < 768) return true;
+  if (typeof navigator === 'undefined') return false;
+  const nav = navigator as Navigator & {
+    deviceMemory?: number;
+    connection?: { saveData?: boolean };
+  };
+  if (nav.connection?.saveData) return true;
+  if (typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency <= 4) return true;
+  if (typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 4) return true;
+  return false;
 }
 
 class WebGLErrorBoundary extends Component<
@@ -97,23 +103,98 @@ function ArchitecturalHouse({
   const structureGlowRef = useRef<THREE.Group>(null);
   const boundaryGroupRef = useRef<THREE.Group>(null);
   const frame = useRef({ x: 0, y: 0 });
+  const scrollOffsetRef = useRef(0);
   const scaleTarget = useRef(new THREE.Vector3(1, 1, 1));
   const lookAtTarget = useMemo(() => new THREE.Vector3(0, 0.32, 0), []);
+  const sharedGeometries = useMemo(
+    () => ({
+      box: new THREE.BoxGeometry(1, 1, 1),
+      plane: new THREE.PlaneGeometry(1, 1),
+      innerRing: new THREE.TorusGeometry(2.85, 0.007, 6, isCompactViewport ? 48 : 72),
+      outerRing: new THREE.TorusGeometry(3.35, 0.007, 6, isCompactViewport ? 48 : 72),
+    }),
+    [isCompactViewport],
+  );
+  const sharedMaterials = useMemo(
+    () => ({
+      plinthOuter: new THREE.MeshLambertMaterial({ color: '#090E0C' }),
+      plinthInner: new THREE.MeshLambertMaterial({ color: '#121A16' }),
+      boundaryBar: new THREE.MeshStandardMaterial({
+        color: '#C9FF4A',
+        emissive: '#C9FF4A',
+        emissiveIntensity: 0.45,
+      }),
+      cornerBeacon: new THREE.MeshStandardMaterial({
+        color: '#00E58A',
+        emissive: '#C9FF4A',
+        emissiveIntensity: 0.6,
+      }),
+      water: new THREE.MeshStandardMaterial({ color: '#062218', metalness: 0.85, roughness: 0.1 }),
+      step: new THREE.MeshLambertMaterial({ color: '#1C2621' }),
+      livingCore: new THREE.MeshStandardMaterial({ color: '#0E1613', metalness: 0.45, roughness: 0.24 }),
+      glass: new THREE.MeshStandardMaterial({
+        color: '#164534',
+        transparent: true,
+        opacity: 0.44,
+        metalness: 0.35,
+        roughness: 0.12,
+      }),
+      mullion: new THREE.MeshLambertMaterial({ color: '#8F9C96' }),
+      louver: new THREE.MeshLambertMaterial({ color: '#9BA8A1' }),
+      wingBody: new THREE.MeshStandardMaterial({ color: '#131C18', metalness: 0.62, roughness: 0.22 }),
+      upperSuite: new THREE.MeshStandardMaterial({ color: '#151E1A', metalness: 0.65, roughness: 0.18 }),
+      roofCanopy: new THREE.MeshStandardMaterial({ color: '#101814', metalness: 0.82, roughness: 0.16 }),
+      windowGlow: new THREE.MeshStandardMaterial({
+        color: '#00E58A',
+        emissive: '#00E58A',
+        emissiveIntensity: 0.25,
+      }),
+      structureCol: new THREE.MeshStandardMaterial({
+        color: '#8F9C96',
+        emissive: '#00E58A',
+        emissiveIntensity: 0.3,
+      }),
+    }),
+    [],
+  );
+
+  useEffect(() => {
+    return () => {
+      Object.values(sharedGeometries).forEach((geo) => geo.dispose());
+      Object.values(sharedMaterials).forEach((mat) => mat.dispose());
+    };
+  }, [sharedGeometries, sharedMaterials]);
 
   useEffect(() => {
     const updatePointer = (event: PointerEvent) => {
-      frame.current.x = (event.clientX / window.innerWidth - 0.5) * 0.24;
-      frame.current.y = (event.clientY / window.innerHeight - 0.5) * 0.12;
+      if (event.pointerType === 'touch') return;
+      frame.current.x = (event.clientX / Math.max(window.innerWidth, 1) - 0.5) * 0.24;
+      frame.current.y = (event.clientY / Math.max(window.innerHeight, 1) - 0.5) * 0.12;
     };
+    const updateScroll = () => {
+      if (mode !== 'hero') return;
+      const vh = Math.max(window.innerHeight, 1);
+      scrollOffsetRef.current = Math.min(window.scrollY / vh, 1);
+    };
+
+    updateScroll();
     window.addEventListener('pointermove', updatePointer, { passive: true });
-    return () => window.removeEventListener('pointermove', updatePointer);
-  }, []);
+    if (mode === 'hero') {
+      window.addEventListener('scroll', updateScroll, { passive: true });
+      window.addEventListener('resize', updateScroll, { passive: true });
+    }
+    return () => {
+      window.removeEventListener('pointermove', updatePointer);
+      window.removeEventListener('scroll', updateScroll);
+      window.removeEventListener('resize', updateScroll);
+    };
+  }, [mode]);
 
   useFrame((state) => {
     if (!group.current) return;
     const t = state.clock.elapsedTime;
     const p = mode === 'story' ? THREE.MathUtils.clamp(storyProgressRef?.current ?? 0, 0, 1) : 0;
-    const scrollOffset = mode === 'hero' ? Math.min(window.scrollY / window.innerHeight, 1) : 0;
+    const scrollOffset = mode === 'hero' ? scrollOffsetRef.current : 0;
 
     // 4-stage Apple-style scroll choreography:
     // 0.00-0.25: Approach | 0.25-0.55: Orbit sides | 0.55-0.80: Detail inspection | 0.80-1.00: Property Management overview
@@ -239,9 +320,8 @@ function ArchitecturalHouse({
     <group ref={group} position={[0, -0.34, 0]} rotation={[0.04, -0.44, 0]}>
       {/* Orbital Survey Telemetry Rings (Location Details) */}
       <group ref={halo} position={[0, 0.55, 0]}>
-        {[2.85, 3.35].map((radius, index) => (
-          <mesh key={radius} rotation={[Math.PI / 2, 0, index * 0.35]}>
-            <torusGeometry args={[radius, 0.007, 8, 96]} />
+        {[sharedGeometries.innerRing, sharedGeometries.outerRing].map((geo, index) => (
+          <mesh key={index} geometry={geo} rotation={[Math.PI / 2, 0, index * 0.35]}>
             <meshBasicMaterial
               color={index === 0 ? '#00E58A' : '#C9FF4A'}
               transparent
@@ -252,80 +332,89 @@ function ArchitecturalHouse({
       </group>
 
       {/* Architectural Site Base & Stepped Plinth */}
-      <mesh position={[0, -0.82, 0]} receiveShadow>
-        <boxGeometry args={[4.4, 0.2, 3.15]} />
-        <meshStandardMaterial color="#090E0C" metalness={0.55} roughness={0.35} />
-      </mesh>
-      <mesh position={[0.05, -0.68, 0.05]} receiveShadow>
-        <boxGeometry args={[3.9, 0.1, 2.7]} />
-        <meshStandardMaterial color="#121A16" metalness={0.62} roughness={0.28} />
-      </mesh>
+      <mesh
+        position={[0, -0.82, 0]}
+        scale={[4.4, 0.2, 3.15]}
+        geometry={sharedGeometries.box}
+        material={sharedMaterials.plinthOuter}
+      />
+      <mesh
+        position={[0.05, -0.68, 0.05]}
+        scale={[3.9, 0.1, 2.7]}
+        geometry={sharedGeometries.box}
+        material={sharedMaterials.plinthInner}
+      />
 
       {/* Property Boundaries Subsystem: Glowing Perimeter Bars & Survey Corner Beacons */}
       <group ref={boundaryGroupRef}>
-        <mesh position={[0, -0.71, 1.52]}>
-          <boxGeometry args={[4.3, 0.018, 0.02]} />
-          <meshStandardMaterial color="#C9FF4A" emissive="#C9FF4A" emissiveIntensity={0.45} />
-        </mesh>
-        <mesh position={[0, -0.71, -1.52]}>
-          <boxGeometry args={[4.3, 0.018, 0.02]} />
-          <meshStandardMaterial color="#C9FF4A" emissive="#C9FF4A" emissiveIntensity={0.45} />
-        </mesh>
-        <mesh position={[-2.14, -0.71, 0]}>
-          <boxGeometry args={[0.02, 0.018, 3.04]} />
-          <meshStandardMaterial color="#C9FF4A" emissive="#C9FF4A" emissiveIntensity={0.45} />
-        </mesh>
-        <mesh position={[2.14, -0.71, 0]}>
-          <boxGeometry args={[0.02, 0.018, 3.04]} />
-          <meshStandardMaterial color="#C9FF4A" emissive="#C9FF4A" emissiveIntensity={0.45} />
-        </mesh>
+        <mesh
+          position={[0, -0.71, 1.52]}
+          scale={[4.3, 0.018, 0.02]}
+          geometry={sharedGeometries.box}
+          material={sharedMaterials.boundaryBar}
+        />
+        <mesh
+          position={[0, -0.71, -1.52]}
+          scale={[4.3, 0.018, 0.02]}
+          geometry={sharedGeometries.box}
+          material={sharedMaterials.boundaryBar}
+        />
+        <mesh
+          position={[-2.14, -0.71, 0]}
+          scale={[0.02, 0.018, 3.04]}
+          geometry={sharedGeometries.box}
+          material={sharedMaterials.boundaryBar}
+        />
+        <mesh
+          position={[2.14, -0.71, 0]}
+          scale={[0.02, 0.018, 3.04]}
+          geometry={sharedGeometries.box}
+          material={sharedMaterials.boundaryBar}
+        />
         {cornerBeacons.map(([cx, cz], idx) => (
-          <mesh key={`corner-${idx}`} position={[cx, -0.58, cz]}>
-            <boxGeometry args={[0.045, 0.28, 0.045]} />
-            <meshStandardMaterial color="#00E58A" emissive="#C9FF4A" emissiveIntensity={0.6} />
-          </mesh>
+          <mesh
+            key={`corner-${idx}`}
+            position={[cx, -0.58, cz]}
+            scale={[0.045, 0.28, 0.045]}
+            geometry={sharedGeometries.box}
+            material={sharedMaterials.cornerBeacon}
+          />
         ))}
       </group>
 
       {/* Reflective Courtyard Water Feature (Right Front Wing) */}
-      <mesh position={[1.15, -0.625, 0.85]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[1.38, 0.88]} />
-        <meshPhysicalMaterial
-          color="#062218"
-          metalness={0.85}
-          roughness={0.07}
-          clearcoat={1}
-          clearcoatRoughness={0.05}
-        />
-      </mesh>
-      <mesh position={[1.15, -0.622, 0.415]}>
-        <boxGeometry args={[1.38, 0.014, 0.014]} />
+      <mesh
+        position={[1.15, -0.625, 0.85]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        scale={[1.38, 0.88, 1]}
+        geometry={sharedGeometries.plane}
+        material={sharedMaterials.water}
+      />
+      <mesh position={[1.15, -0.622, 0.415]} scale={[1.38, 0.014, 0.014]} geometry={sharedGeometries.box}>
         <meshStandardMaterial color="#00E58A" emissive="#00E58A" emissiveIntensity={1.6} />
       </mesh>
 
       {/* Floating Entryway Stepping Slabs */}
       {stepOffsets.map((zOffset, idx) => (
-        <mesh key={zOffset} position={[-0.45, -0.69 + idx * 0.015, 1.15 + zOffset]}>
-          <boxGeometry args={[0.78, 0.04, 0.2]} />
-          <meshStandardMaterial color="#1C2621" metalness={0.5} roughness={0.3} />
-        </mesh>
+        <mesh
+          key={zOffset}
+          position={[-0.45, -0.69 + idx * 0.015, 1.15 + zOffset]}
+          scale={[0.78, 0.04, 0.2]}
+          geometry={sharedGeometries.box}
+          material={sharedMaterials.step}
+        />
       ))}
 
       {/* Ground Floor Main Living Volume (Dark Architectural Stone Core) */}
-      <mesh position={[-0.15, -0.04, -0.18]} castShadow receiveShadow>
-        <boxGeometry args={[2.95, 1.18, 1.75]} />
-        <meshPhysicalMaterial
-          color="#0E1613"
-          metalness={0.42}
-          roughness={0.28}
-          clearcoat={0.45}
-          clearcoatRoughness={0.25}
-        />
-      </mesh>
+      <mesh
+        position={[-0.15, -0.04, -0.18]}
+        scale={[2.95, 1.18, 1.75]}
+        geometry={sharedGeometries.box}
+        material={sharedMaterials.livingCore}
+      />
 
       {/* Ground Floor Warm Illuminated Interior Core */}
-      <mesh position={[-0.22, -0.06, 0.42]}>
-        <boxGeometry args={[2.45, 0.96, 0.42]} />
+      <mesh position={[-0.22, -0.06, 0.42]} scale={[2.45, 0.96, 0.42]} geometry={sharedGeometries.box}>
         <meshStandardMaterial
           color="#173026"
           emissive="#D9A86C"
@@ -335,55 +424,58 @@ function ArchitecturalHouse({
       </mesh>
 
       {/* Ground Floor Curtain Glass Wall */}
-      <mesh position={[-0.22, -0.05, 0.72]}>
-        <planeGeometry args={[2.58, 1.08]} />
-        <meshPhysicalMaterial
-          color="#143D2E"
-          transparent
-          opacity={0.42}
-          metalness={0.18}
-          roughness={0.08}
-          clearcoat={1}
-          clearcoatRoughness={0.05}
-        />
-      </mesh>
+      <mesh
+        position={[-0.22, -0.05, 0.72]}
+        scale={[2.58, 1.08, 1]}
+        geometry={sharedGeometries.plane}
+        material={sharedMaterials.glass}
+      />
 
       {/* Windows Highlight Subsystem (Ground & Upper Window Perimeter Frames) */}
       <group ref={windowsGlowRef}>
-        <mesh position={[-0.22, 0.49, 0.725]}>
-          <boxGeometry args={[2.58, 0.018, 0.024]} />
-          <meshStandardMaterial color="#00E58A" emissive="#00E58A" emissiveIntensity={0.25} />
-        </mesh>
-        <mesh position={[-0.22, -0.59, 0.725]}>
-          <boxGeometry args={[2.58, 0.018, 0.024]} />
-          <meshStandardMaterial color="#00E58A" emissive="#00E58A" emissiveIntensity={0.25} />
-        </mesh>
-        <mesh position={[-0.53, 1.31, 1.01]}>
-          <boxGeometry args={[2.36, 0.018, 0.024]} />
-          <meshStandardMaterial color="#00E58A" emissive="#00E58A" emissiveIntensity={0.25} />
-        </mesh>
-        <mesh position={[-0.53, 0.57, 1.01]}>
-          <boxGeometry args={[2.36, 0.018, 0.024]} />
-          <meshStandardMaterial color="#00E58A" emissive="#00E58A" emissiveIntensity={0.25} />
-        </mesh>
+        <mesh
+          position={[-0.22, 0.49, 0.725]}
+          scale={[2.58, 0.018, 0.024]}
+          geometry={sharedGeometries.box}
+          material={sharedMaterials.windowGlow}
+        />
+        <mesh
+          position={[-0.22, -0.59, 0.725]}
+          scale={[2.58, 0.018, 0.024]}
+          geometry={sharedGeometries.box}
+          material={sharedMaterials.windowGlow}
+        />
+        <mesh
+          position={[-0.53, 1.31, 1.01]}
+          scale={[2.36, 0.018, 0.024]}
+          geometry={sharedGeometries.box}
+          material={sharedMaterials.windowGlow}
+        />
+        <mesh
+          position={[-0.53, 0.57, 1.01]}
+          scale={[2.36, 0.018, 0.024]}
+          geometry={sharedGeometries.box}
+          material={sharedMaterials.windowGlow}
+        />
       </group>
 
       {/* Slim Ground Floor Mullions */}
       {groundMullions.map((x) => (
-        <mesh key={`mullion-${x}`} position={[x - 0.22, -0.05, 0.735]}>
-          <boxGeometry args={[0.025, 1.1, 0.03]} />
-          <meshStandardMaterial color="#8F9C96" metalness={0.88} roughness={0.2} />
-        </mesh>
+        <mesh
+          key={`mullion-${x}`}
+          position={[x - 0.22, -0.05, 0.735]}
+          scale={[0.025, 1.1, 0.03]}
+          geometry={sharedGeometries.box}
+          material={sharedMaterials.mullion}
+        />
       ))}
 
       {/* Illuminated Architectural Entry Portal */}
       <group position={[-0.45, -0.12, 0.76]}>
-        <mesh position={[0, 0, 0]}>
-          <boxGeometry args={[0.68, 0.96, 0.08]} />
+        <mesh position={[0, 0, 0]} scale={[0.68, 0.96, 0.08]} geometry={sharedGeometries.box}>
           <meshStandardMaterial color="#1D2823" metalness={0.8} roughness={0.2} />
         </mesh>
-        <mesh position={[0, -0.02, 0.03]}>
-          <boxGeometry args={[0.56, 0.88, 0.04]} />
+        <mesh position={[0, -0.02, 0.03]} scale={[0.56, 0.88, 0.04]} geometry={sharedGeometries.box}>
           <meshStandardMaterial
             color="#0B1B15"
             emissive="#00E58A"
@@ -395,32 +487,23 @@ function ArchitecturalHouse({
       </group>
 
       {/* Right Garage / Pavilion Side Wing */}
-      <mesh position={[1.32, -0.18, -0.32]} castShadow receiveShadow>
-        <boxGeometry args={[1.08, 0.9, 1.48]} />
-        <meshPhysicalMaterial color="#131C18" metalness={0.62} roughness={0.22} clearcoat={0.6} />
-      </mesh>
-      <mesh position={[1.32, -0.22, 0.43]}>
-        <boxGeometry args={[0.88, 0.72, 0.03]} />
+      <mesh
+        position={[1.32, -0.18, -0.32]}
+        scale={[1.08, 0.9, 1.48]}
+        geometry={sharedGeometries.box}
+        material={sharedMaterials.wingBody}
+      />
+      <mesh position={[1.32, -0.22, 0.43]} scale={[0.88, 0.72, 0.03]} geometry={sharedGeometries.box}>
         <meshStandardMaterial color="#212B26" metalness={0.78} roughness={0.26} />
       </mesh>
 
       {/* Upper Cantilevered Second-Story Suite */}
       <group position={[-0.28, 0.92, 0.06]}>
-        <mesh castShadow receiveShadow>
-          <boxGeometry args={[3.22, 0.94, 1.88]} />
-          <meshPhysicalMaterial
-            color="#151E1A"
-            metalness={0.65}
-            roughness={0.18}
-            clearcoat={0.85}
-            clearcoatRoughness={0.14}
-          />
-        </mesh>
+        <mesh scale={[3.22, 0.94, 1.88]} geometry={sharedGeometries.box} material={sharedMaterials.upperSuite} />
 
         {/* Building Structure Highlight Subsystem */}
         <group ref={structureGlowRef}>
-          <mesh position={[0, -0.45, 0.02]}>
-            <boxGeometry args={[3.28, 0.065, 1.94]} />
+          <mesh position={[0, -0.45, 0.02]} scale={[3.28, 0.065, 1.94]} geometry={sharedGeometries.box}>
             <meshStandardMaterial
               color="#A8B5AE"
               emissive="#C9FF4A"
@@ -429,19 +512,22 @@ function ArchitecturalHouse({
               roughness={0.18}
             />
           </mesh>
-          <mesh position={[-1.6, 0, 0.94]}>
-            <boxGeometry args={[0.04, 0.96, 0.04]} />
-            <meshStandardMaterial color="#8F9C96" emissive="#00E58A" emissiveIntensity={0.3} />
-          </mesh>
-          <mesh position={[1.6, 0, 0.94]}>
-            <boxGeometry args={[0.04, 0.96, 0.04]} />
-            <meshStandardMaterial color="#8F9C96" emissive="#00E58A" emissiveIntensity={0.3} />
-          </mesh>
+          <mesh
+            position={[-1.6, 0, 0.94]}
+            scale={[0.04, 0.96, 0.04]}
+            geometry={sharedGeometries.box}
+            material={sharedMaterials.structureCol}
+          />
+          <mesh
+            position={[1.6, 0, 0.94]}
+            scale={[0.04, 0.96, 0.04]}
+            geometry={sharedGeometries.box}
+            material={sharedMaterials.structureCol}
+          />
         </group>
 
         {/* Warm Interior Backplane for Upper Suite */}
-        <mesh position={[-0.25, 0.02, 0.72]}>
-          <boxGeometry args={[2.3, 0.72, 0.35]} />
+        <mesh position={[-0.25, 0.02, 0.72]} scale={[2.3, 0.72, 0.35]} geometry={sharedGeometries.box}>
           <meshStandardMaterial
             color="#1B2E26"
             emissive="#E5BA7D"
@@ -451,68 +537,59 @@ function ArchitecturalHouse({
         </mesh>
 
         {/* Upper Floor Glass Ribbon */}
-        <mesh position={[-0.25, 0.02, 0.95]}>
-          <planeGeometry args={[2.36, 0.74]} />
-          <meshPhysicalMaterial
-            color="#184C39"
-            transparent
-            opacity={0.4}
-            metalness={0.16}
-            roughness={0.07}
-            clearcoat={1}
-          />
-        </mesh>
+        <mesh
+          position={[-0.25, 0.02, 0.95]}
+          scale={[2.36, 0.74, 1]}
+          geometry={sharedGeometries.plane}
+          material={sharedMaterials.glass}
+        />
 
         {/* Vertical Brushed Metal Architectural Louvers */}
         {louverPositions.map((x) => (
-          <mesh key={`louver-${x}`} position={[x, 0.02, 0.985]}>
-            <boxGeometry args={[0.032, 0.78, 0.075]} />
-            <meshStandardMaterial color="#9BA8A1" metalness={0.9} roughness={0.2} />
-          </mesh>
+          <mesh
+            key={`louver-${x}`}
+            position={[x, 0.02, 0.985]}
+            scale={[0.032, 0.78, 0.075]}
+            geometry={sharedGeometries.box}
+            material={sharedMaterials.louver}
+          />
         ))}
 
         {/* Cantilevered Terrace Balcony + Glass Balustrade */}
         <group position={[0.45, -0.38, 1.15]}>
-          <mesh position={[0, -0.04, 0]}>
-            <boxGeometry args={[2.08, 0.08, 0.56]} />
+          <mesh position={[0, -0.04, 0]} scale={[2.08, 0.08, 0.56]} geometry={sharedGeometries.box}>
             <meshStandardMaterial color="#222D28" metalness={0.8} roughness={0.22} />
           </mesh>
-          <mesh position={[0, 0.14, 0.26]}>
-            <boxGeometry args={[2.06, 0.3, 0.02]} />
-            <meshPhysicalMaterial
+          <mesh position={[0, 0.14, 0.26]} scale={[2.06, 0.3, 0.02]} geometry={sharedGeometries.box}>
+            <meshStandardMaterial
               color="#7FDAC0"
               transparent
-              opacity={0.24}
-              metalness={0.2}
-              roughness={0.06}
+              opacity={0.26}
+              metalness={0.25}
+              roughness={0.12}
             />
           </mesh>
-          <mesh position={[0, 0.295, 0.26]}>
-            <boxGeometry args={[2.08, 0.02, 0.035]} />
+          <mesh position={[0, 0.295, 0.26]} scale={[2.08, 0.02, 0.035]} geometry={sharedGeometries.box}>
             <meshStandardMaterial color="#D8E0DC" metalness={0.95} roughness={0.12} />
           </mesh>
         </group>
 
         {/* Sculpted Pitched / Architectural Roof Canopy */}
         <group position={[0, 0.56, 0]}>
-          <mesh position={[-0.82, 0.14, 0]} rotation={[0, 0, 0.22]} castShadow>
-            <boxGeometry args={[1.92, 0.08, 2.18]} />
-            <meshPhysicalMaterial
-              color="#101814"
-              metalness={0.82}
-              roughness={0.16}
-              clearcoat={0.7}
-            />
-          </mesh>
-          <mesh position={[0.82, 0.14, 0]} rotation={[0, 0, -0.22]} castShadow>
-            <boxGeometry args={[1.92, 0.08, 2.18]} />
-            <meshPhysicalMaterial
-              color="#101814"
-              metalness={0.82}
-              roughness={0.16}
-              clearcoat={0.7}
-            />
-          </mesh>
+          <mesh
+            position={[-0.82, 0.14, 0]}
+            rotation={[0, 0, 0.22]}
+            scale={[1.92, 0.08, 2.18]}
+            geometry={sharedGeometries.box}
+            material={sharedMaterials.roofCanopy}
+          />
+          <mesh
+            position={[0.82, 0.14, 0]}
+            rotation={[0, 0, -0.22]}
+            scale={[1.92, 0.08, 2.18]}
+            geometry={sharedGeometries.box}
+            material={sharedMaterials.roofCanopy}
+          />
           <mesh ref={beaconRef} position={[0, 0.34, 0]}>
             <boxGeometry args={[0.26, 0.055, 2.02]} />
             <meshStandardMaterial
@@ -616,9 +693,9 @@ const revealFragmentShader = `
 
   float fbm(vec2 p) {
     float value = 0.0;
-    float amp = 0.5;
+    float amp = 0.52;
     mat2 rot = mat2(0.8, -0.6, 0.6, 0.8);
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 2; i++) {
       value += amp * noise(p);
       p = rot * p * 2.05;
       amp *= 0.5;
@@ -637,11 +714,9 @@ const revealFragmentShader = `
     vec2 cursor = uPointer * aspectScale;
     vec2 trail = uTrailPointer * aspectScale;
 
-    vec2 warpOffset = vec2(
-      fbm(p * 3.1 + vec2(uTime * 0.14, -uTime * 0.1)),
-      fbm(p * 3.1 + vec2(-uTime * 0.11, uTime * 0.16) + 5.2)
-    );
-    vec2 warpedP = p + (warpOffset - 0.5) * 0.24;
+    float w1 = fbm(p * 3.1 + vec2(uTime * 0.14, -uTime * 0.1));
+    float w2 = fbm(p * 3.1 + vec2(-uTime * 0.11, uTime * 0.16) + 5.2);
+    vec2 warpedP = p + (vec2(w1, w2) - 0.5) * 0.23;
 
     float dMain = length(warpedP - cursor);
     float dTrail = length(warpedP - trail) + 0.045;
@@ -649,14 +724,14 @@ const revealFragmentShader = `
 
     float speed = clamp(length(uVelocity), 0.0, 1.2);
     float ripple = sin(liquidField * 22.0 - uTime * 3.2) * speed * 0.032;
-    float flowDetail = (fbm(p * 5.8 - uTime * 0.22) - 0.5) * 0.095;
+    float flowDetail = (w1 - 0.5) * 0.09;
 
     float radius = (0.21 + speed * 0.068) * uEnergy;
     float field = liquidField + flowDetail + ripple;
 
     float reveal = 1.0 - smoothstep(radius * 0.56, radius * 1.18, field);
     float meniscus = exp(-pow((field - radius * 0.92) / 0.055, 2.0));
-    float contour = smoothstep(0.92, 0.985, abs(sin(fbm(p * 4.5 + uTime * 0.03) * 18.0))) * 0.07;
+    float contour = smoothstep(0.92, 0.985, abs(sin((w1 + w2) * 9.0 + uTime * 0.06))) * 0.07;
 
     float veilAlpha = clamp(uOpacity * (1.0 - reveal) + meniscus * 0.24, 0.0, 0.96);
     vec3 baseVeil = vec3(0.019, 0.027, 0.024) + vec3(0.0, 0.06, 0.04) * contour;
@@ -695,8 +770,19 @@ function LiquidRevealVeil() {
   );
 
   useEffect(() => {
+    let cachedBounds = gl.domElement.getBoundingClientRect();
+    const refreshBounds = () => {
+      cachedBounds = gl.domElement.getBoundingClientRect();
+    };
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver === 'function') {
+      ro = new ResizeObserver(refreshBounds);
+      ro.observe(gl.domElement);
+    }
+
     const updateFromClient = (clientX: number, clientY: number) => {
-      const bounds = gl.domElement.getBoundingClientRect();
+      const bounds = cachedBounds;
       if (bounds.width <= 0 || bounds.height <= 0) return;
       const inside =
         clientX >= bounds.left &&
@@ -719,7 +805,10 @@ function LiquidRevealVeil() {
       targetEnergy.current = 1.16;
     };
 
-    const handlePointerMove = (event: PointerEvent) => updateFromClient(event.clientX, event.clientY);
+    const handlePointerMove = (event: PointerEvent) => {
+      if (event.pointerType === 'touch') return;
+      updateFromClient(event.clientX, event.clientY);
+    };
     const handlePointerDown = (event: PointerEvent) => updateFromClient(event.clientX, event.clientY);
     const handleLeave = () => {
       targetOpacity.current = 0.7;
@@ -728,11 +817,16 @@ function LiquidRevealVeil() {
 
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     window.addEventListener('pointerdown', handlePointerDown, { passive: true });
+    window.addEventListener('scroll', refreshBounds, { passive: true });
+    window.addEventListener('resize', refreshBounds, { passive: true });
     document.addEventListener('mouseleave', handleLeave);
 
     return () => {
+      ro?.disconnect();
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('scroll', refreshBounds);
+      window.removeEventListener('resize', refreshBounds);
       document.removeEventListener('mouseleave', handleLeave);
     };
   }, [gl.domElement]);
@@ -786,21 +880,44 @@ export function ArchitecturalScene({
 }: ArchitecturalSceneProps) {
   const reducedMotion = useReducedMotion();
   const [hasMounted, setHasMounted] = useState(false);
+  const [sceneReady, setSceneReady] = useState(false);
   const [visible, setVisible] = useState(false);
-  const [isCompactViewport, setIsCompactViewport] = useState(false);
-  const [webglAvailable, setWebglAvailable] = useState<boolean>(() => detectWebGLSupport());
+  const [tabVisible, setTabVisible] = useState(() =>
+    typeof document !== 'undefined' ? !document.hidden : true,
+  );
+  const [isCompactViewport, setIsCompactViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false,
+  );
+  const [isLowPowerDevice, setIsLowPowerDevice] = useState(() =>
+    typeof window !== 'undefined' ? detectLowPowerDevice(window.innerWidth) : false,
+  );
+  const [webglAvailable, setWebglAvailable] = useState<boolean>(() => isWebGLContextLikelyAvailable());
   const hostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const checkViewport = () => setIsCompactViewport(window.innerWidth < 768);
+    const checkViewport = () => {
+      const w = window.innerWidth;
+      setIsCompactViewport(w < 768);
+      setIsLowPowerDevice(detectLowPowerDevice(w));
+    };
+    const handleVisibility = () => setTabVisible(!document.hidden);
+
     checkViewport();
     window.addEventListener('resize', checkViewport, { passive: true });
-    return () => window.removeEventListener('resize', checkViewport);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener('resize', checkViewport);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, []);
 
   useEffect(() => {
     const node = hostRef.current;
-    if (!node) return;
+    if (!node || typeof IntersectionObserver !== 'function') {
+      setVisible(true);
+      setHasMounted(true);
+      return;
+    }
     const observer = new IntersectionObserver(
       ([entry]) => {
         const isVisible = entry?.isIntersecting ?? false;
@@ -825,31 +942,46 @@ export function ArchitecturalScene({
 
   return (
     <div ref={hostRef} className="cinematic-3d" aria-label="Interactive 3D NIVARA architectural house">
+      {(!hasMounted || !sceneReady) && (
+        <div className="pointer-events-none absolute inset-0 z-10">
+          <ScenePlaceholder
+            label={mode === 'story' ? 'Loading 3D Architectural Story…' : 'Loading 3D Residence…'}
+          />
+        </div>
+      )}
       {hasMounted && (
         <WebGLErrorBoundary fallback={fallbackNode}>
           <Canvas
-            frameloop={visible ? 'always' : 'never'}
-            dpr={isCompactViewport ? [1, 1.25] : [1, 1.75]}
-            gl={{ antialias: !isCompactViewport, alpha: true, powerPreference: 'high-performance' }}
+            frameloop={visible && tabVisible ? 'always' : 'never'}
+            dpr={isLowPowerDevice ? [1, 1.15] : [1, 1.5]}
+            gl={{
+              antialias: !isLowPowerDevice,
+              alpha: true,
+              powerPreference: isLowPowerDevice ? 'low-power' : 'high-performance',
+            }}
             camera={{
               position: [0, mode === 'story' ? 1.22 : 1.04, isCompactViewport ? 7.0 : 5.85],
               fov: 35,
             }}
-            onCreated={({ gl }) => gl.setClearColor('#050706', 0)}
+            onCreated={({ gl }) => {
+              gl.setClearColor('#050706', 0);
+              setSceneReady(true);
+            }}
           >
             <WebGLResourceGuard onContextLost={() => setWebglAvailable(false)} />
-            <ambientLight intensity={0.46} />
-            <directionalLight position={[4.5, 6.5, 4.5]} intensity={2.4} color="#F5F7F5" />
+            <ambientLight intensity={0.54} />
+            <directionalLight position={[4.5, 6.5, 4.5]} intensity={2.45} color="#F5F7F5" />
             <pointLight position={[-3.2, 1.6, 2.8]} intensity={16} distance={9} color="#00E58A" />
-            <pointLight position={[2.8, 2.4, -2.5]} intensity={11} distance={8} color="#C9FF4A" />
-            <pointLight position={[-0.2, 0.3, 0.6]} intensity={4.5} distance={4.5} color="#FFD79E" />
+            {!isLowPowerDevice && (
+              <pointLight position={[2.8, 2.4, -2.5]} intensity={10} distance={8} color="#C9FF4A" />
+            )}
             <ArchitecturalHouse
               mode={mode}
               isCompactViewport={isCompactViewport}
               storyProgressRef={storyProgressRef}
               activeDetail={activeDetail}
             />
-            <ParticleField count={isCompactViewport ? 90 : 180} />
+            <ParticleField count={isLowPowerDevice ? 45 : 130} />
             {mode === 'hero' && <LiquidRevealVeil />}
           </Canvas>
         </WebGLErrorBoundary>

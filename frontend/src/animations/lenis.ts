@@ -1,19 +1,24 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { ensureGsapRegistered, prefersReducedMotionQuery } from './gsap';
+import { prefersReducedMotionQuery } from './gsap';
 
 let activeLenis: Lenis | null = null;
+let pluginRegistered = false;
 
 export function initLenisSmoothScroll(): () => void {
   if (
     typeof window === 'undefined' ||
     typeof window.requestAnimationFrame !== 'function' ||
     typeof window.ResizeObserver !== 'function' ||
-    prefersReducedMotionQuery() ||
-    !ensureGsapRegistered()
+    prefersReducedMotionQuery()
   ) {
     return () => {};
+  }
+
+  if (!pluginRegistered) {
+    gsap.registerPlugin(ScrollTrigger);
+    pluginRegistered = true;
   }
 
   // Avoid creating duplicate instances in React StrictMode or nested mounts
@@ -39,6 +44,7 @@ export function initLenisSmoothScroll(): () => void {
   lenis.on('scroll', onScroll);
 
   const onTick = (time: number) => {
+    if (document.hidden) return;
     lenis.raf(time * 1000);
   };
 

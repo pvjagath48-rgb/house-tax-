@@ -42,6 +42,12 @@ export const paymentController = {
     });
   },
 
+  async submitUpi(req: Request, res: Response): Promise<void> {
+    if (!req.user) throw new UnauthorizedError('Authentication required');
+    const payment = await paymentService.submitUpiPayment(req.user, req.body);
+    sendSuccess(res, { statusCode: 201, message: 'Payment details submitted and awaiting administrator verification', data: { payment } });
+  },
+
   async verify(req: Request, res: Response): Promise<void> {
     if (!req.user) throw new UnauthorizedError('Authentication required');
     const result = await paymentService.verifyPayment(req.user, req.body);

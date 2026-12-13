@@ -1,5 +1,3 @@
-import { scrollWithLenis } from '../animations/lenis';
-
 export function formatInteger(value: number): string {
   return new Intl.NumberFormat('en-IN').format(value);
 }
@@ -27,7 +25,16 @@ export function scrollToSectionById(sectionId: string, reducedMotion = false): b
   const target = document.getElementById(cleanId);
   if (!target) return false;
 
-  if (scrollWithLenis(target, reducedMotion)) {
+  const lenisActive = document.documentElement.classList.contains('lenis');
+  if (lenisActive) {
+    void import('../animations/lenis').then(({ scrollWithLenis }) => {
+      if (!scrollWithLenis(target, reducedMotion) && typeof target.scrollIntoView === 'function') {
+        target.scrollIntoView({
+          behavior: reducedMotion ? 'auto' : 'smooth',
+          block: 'start',
+        });
+      }
+    });
     return true;
   }
 

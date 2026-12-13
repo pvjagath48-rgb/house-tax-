@@ -1,8 +1,9 @@
 import { Decimal } from 'decimal.js';
 import { env } from '../config/env.js';
-import { getSupabaseAdminClient } from '../config/supabase.js';
+import { getSupabaseAdminClient, isCustomSupabaseGateway } from '../config/supabase.js';
 import { analyticsRepository, type AnalyticsDataset } from '../repositories/analytics.repository.js';
 import { auditRepository } from '../repositories/audit.repository.js';
+import { TtlCoalescedCache } from '../utils/cache.js';
 import {
   formatIsoInTimeZone,
   getPeriodKeyInTimeZone,
@@ -132,29 +133,63 @@ function applyScopeToDataset(
   };
 }
 
+const shouldBypassAnalyticsCache = () => env.NODE_ENV === 'test' || isCustomSupabaseGateway();
+
+const publicStatsCache = new TtlCoalescedCache<{
+  registeredProperties: number;
+  totalAssessments: number;
+  taxesCollected: number;
+  outstandingDues: number;
+  currency: 'INR';
+  updatedAt: string;
+}>(15_000, 1, shouldBypassAnalyticsCache);
+
+const analyticsDatasetCache = new TtlCoalescedCache<AnalyticsDataset>(
+  10_000,
+  32,
+  shouldBypassAnalyticsCache,
+);
+
+function getCachedAnalyticsDataset(
+  adminClient: ReturnType<typeof getSupabaseAdminClient>,
+  dbFilters: { wardId?: string; propertyType?: string; financialYear?: string },
+): Promise<AnalyticsDataset> {
+  const key = `${dbFilters.wardId ?? '*'}:${dbFilters.propertyType ?? '*'}:${dbFilters.financialYear ?? '*'}`;
+  return analyticsDatasetCache.getOrLoad(key, () =>
+    analyticsRepository.loadAnalyticsDataset(adminClient, dbFilters),
+  );
+}
+
+export function invalidateAnalyticsCache(): void {
+  publicStatsCache.clear();
+  analyticsDatasetCache.clear();
+}
+
 export const analyticsService = {
   async getPublicStatistics() {
-    const adminClient = getSupabaseAdminClient();
-    const [properties, assessments] = await Promise.all([
-      analyticsRepository.listActivePropertiesSummary(adminClient),
-      analyticsRepository.listAssessmentsSummary(adminClient),
-    ]);
+    return publicStatsCache.getOrLoad('public-statistics', async () => {
+      const adminClient = getSupabaseAdminClient();
+      const [properties, assessments] = await Promise.all([
+        analyticsRepository.listActivePropertiesSummary(adminClient),
+        analyticsRepository.listAssessmentsSummary(adminClient),
+      ]);
 
-    let collected = toDecimal(0);
-    let outstanding = toDecimal(0);
-    for (const row of assessments) {
-      collected = addMoney(collected, row.amount_paid);
-      outstanding = addMoney(outstanding, row.outstanding_amount);
-    }
+      let collected = toDecimal(0);
+      let outstanding = toDecimal(0);
+      for (const row of assessments) {
+        collected = addMoney(collected, row.amount_paid);
+        outstanding = addMoney(outstanding, row.outstanding_amount);
+      }
 
-    return {
-      registeredProperties: properties.length,
-      totalAssessments: assessments.length,
-      taxesCollected: roundMoney(collected),
-      outstandingDues: roundMoney(outstanding),
-      currency: 'INR',
-      updatedAt: new Date().toISOString(),
-    };
+      return {
+        registeredProperties: properties.length,
+        totalAssessments: assessments.length,
+        taxesCollected: roundMoney(collected),
+        outstandingDues: roundMoney(outstanding),
+        currency: 'INR' as const,
+        updatedAt: new Date().toISOString(),
+      };
+    });
   },
 
   async getOverview(dateRange?: { from?: string; to?: string }) {
@@ -337,7 +372,7 @@ export const analyticsService = {
   async getAdvancedOverview(filters: AnalyticsFilterInput = {}) {
     const window = resolveDateWindow(filters);
     const adminClient = getSupabaseAdminClient();
-    const dataset = await analyticsRepository.loadAnalyticsDataset(adminClient, {
+    const dataset = await getCachedAnalyticsDataset(adminClient, {
       wardId: filters.wardId,
       propertyType: filters.propertyType,
     });
@@ -493,7 +528,7 @@ export const analyticsService = {
     const granularity = filters.granularity ?? 'monthly';
     const window = resolveDateWindow(filters);
     const adminClient = getSupabaseAdminClient();
-    const dataset = await analyticsRepository.loadAnalyticsDataset(adminClient, {
+    const dataset = await getCachedAnalyticsDataset(adminClient, {
       wardId: filters.wardId,
       propertyType: filters.propertyType,
     });
@@ -641,7 +676,7 @@ export const analyticsService = {
   async getAdvancedWards(filters: AnalyticsFilterInput = {}) {
     const window = resolveDateWindow(filters);
     const adminClient = getSupabaseAdminClient();
-    const dataset = await analyticsRepository.loadAnalyticsDataset(adminClient, {
+    const dataset = await getCachedAnalyticsDataset(adminClient, {
       wardId: filters.wardId,
       propertyType: filters.propertyType,
     });
@@ -771,7 +806,7 @@ export const analyticsService = {
   async getAdvancedProperties(filters: AnalyticsFilterInput = {}) {
     const window = resolveDateWindow(filters);
     const adminClient = getSupabaseAdminClient();
-    const dataset = await analyticsRepository.loadAnalyticsDataset(adminClient, {
+    const dataset = await getCachedAnalyticsDataset(adminClient, {
       wardId: filters.wardId,
       propertyType: filters.propertyType,
     });
@@ -807,7 +842,7 @@ export const analyticsService = {
   async getAdvancedPayments(filters: AnalyticsFilterInput = {}) {
     const window = resolveDateWindow(filters);
     const adminClient = getSupabaseAdminClient();
-    const dataset = await analyticsRepository.loadAnalyticsDataset(adminClient, {
+    const dataset = await getCachedAnalyticsDataset(adminClient, {
       wardId: filters.wardId,
       propertyType: filters.propertyType,
     });
@@ -885,7 +920,7 @@ export const analyticsService = {
   async getAdvancedAssessments(filters: AnalyticsFilterInput = {}) {
     const window = resolveDateWindow(filters);
     const adminClient = getSupabaseAdminClient();
-    const dataset = await analyticsRepository.loadAnalyticsDataset(adminClient, {
+    const dataset = await getCachedAnalyticsDataset(adminClient, {
       wardId: filters.wardId,
       propertyType: filters.propertyType,
     });
@@ -952,7 +987,7 @@ export const analyticsService = {
   async getAdvancedOutstanding(filters: AnalyticsFilterInput = {}) {
     const window = resolveDateWindow(filters);
     const adminClient = getSupabaseAdminClient();
-    const dataset = await analyticsRepository.loadAnalyticsDataset(adminClient, {
+    const dataset = await getCachedAnalyticsDataset(adminClient, {
       wardId: filters.wardId,
       propertyType: filters.propertyType,
     });

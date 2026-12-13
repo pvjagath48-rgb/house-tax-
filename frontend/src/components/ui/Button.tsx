@@ -1,6 +1,6 @@
 import { motion, useMotionValue, useSpring, type HTMLMotionProps } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
-import { forwardRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { forwardRef, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { cn } from '../../utils/cn';
 
@@ -60,12 +60,20 @@ export const Button = forwardRef<HTMLButtonElement, BaseButtonProps>(function Bu
   const rawY = useMotionValue(0);
   const springX = useSpring(rawX, { stiffness: 320, damping: 24, mass: 0.25 });
   const springY = useSpring(rawY, { stiffness: 320, damping: 24, mass: 0.25 });
+  const rectRef = useRef<{ left: number; top: number; width: number; height: number } | null>(null);
+
+  const handlePointerEnter = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (!magnetic || reducedMotion || isDisabled || event.pointerType === 'touch') return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    rectRef.current = { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+  };
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
     onPointerMove?.(event);
     if (!magnetic || reducedMotion || isDisabled || event.pointerType === 'touch') return;
-    const rect = event.currentTarget.getBoundingClientRect();
+    const rect = rectRef.current ?? event.currentTarget.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
+    rectRef.current = rect;
     const relX = (event.clientX - rect.left) / rect.width - 0.5;
     const relY = (event.clientY - rect.top) / rect.height - 0.5;
     rawX.set(Math.max(-6, Math.min(6, relX * 12)));
@@ -74,6 +82,7 @@ export const Button = forwardRef<HTMLButtonElement, BaseButtonProps>(function Bu
 
   const handlePointerLeave = (event: ReactPointerEvent<HTMLButtonElement>) => {
     onPointerLeave?.(event);
+    rectRef.current = null;
     rawX.set(0);
     rawY.set(0);
   };
@@ -89,6 +98,7 @@ export const Button = forwardRef<HTMLButtonElement, BaseButtonProps>(function Bu
       whileHover={!isDisabled && !reducedMotion ? { y: -1 } : undefined}
       whileTap={!isDisabled && !reducedMotion ? { scale: 0.98 } : undefined}
       transition={{ duration: 0.16 }}
+      onPointerEnter={handlePointerEnter}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       style={

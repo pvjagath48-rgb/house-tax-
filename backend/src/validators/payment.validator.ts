@@ -18,6 +18,22 @@ export const verifyPaymentSchema = z
   })
   .strict();
 
+export const submitUpiPaymentSchema = z
+  .object({
+    assessmentId: z.string().uuid(),
+    transactionReference: z.string().trim().min(6).max(120),
+    amount: z.coerce.number().positive().finite(),
+    paymentDate: z.string().datetime({ offset: true }),
+    paymentApp: z.enum(['google_pay', 'phonepe', 'paytm', 'bhim', 'other']),
+    remarks: z.string().trim().max(500).optional(),
+    proofFilePath: z.string().trim().max(500).optional(),
+  })
+  .strict();
+
+export const rejectUpiPaymentSchema = z.object({
+  reason: z.string().trim().min(3).max(500),
+});
+
 export const dashboardFilterSchema = z.object({
   from: z
     .string()

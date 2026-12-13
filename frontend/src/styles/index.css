@@ -1,7 +1,12 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700;800&display=swap');
-
 @import 'tailwindcss';
 @import './tokens.css';
+
+/* Keep below-the-fold editorial sections out of the initial paint/layout work while
+   preserving their DOM, scroll anchors, and existing visual treatment. */
+.landing-progressive-content {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 3600px;
+}
 
 @layer base {
   html {
@@ -165,7 +170,7 @@
 }
 
 .cinematic-3d canvas {
-  filter: drop-shadow(0 36px 60px rgba(0, 229, 138, 0.12));
+  display: block;
 }
 
 .cinematic-3d-fallback {
@@ -218,7 +223,6 @@
   --scene-y: 0deg;
   transform: rotateX(var(--scene-y)) rotateY(var(--scene-x)) translateZ(0);
   transition: transform 700ms var(--ease-out-expo);
-  filter: drop-shadow(0 30px 70px rgba(0, 229, 138, 0.12));
 }
 
 .hero-architecture .cinematic-3d {

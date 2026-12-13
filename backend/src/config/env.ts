@@ -37,6 +37,7 @@ const envSchema = z.object({
   RAZORPAY_WEBHOOK_SECRET: optionalString,
   RAZORPAY_MODE: z.enum(['test', 'live']).default('test'),
   APP_BASE_URL: optionalNonEmptyUrl,
+  UPI_QR_ASSET_URL: z.string().trim().min(1).default('/assets/upi-payment-qr.png'),
   CRON_SECRET: optionalString,
   CRON_ENABLED: booleanString(process.env.NODE_ENV !== 'test'),
   TAX_REMINDER_UPCOMING_DAYS: z.coerce.number().int().min(1).max(60).default(7),

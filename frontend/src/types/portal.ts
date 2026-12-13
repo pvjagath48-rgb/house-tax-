@@ -12,9 +12,12 @@ export type AssessmentStatus = 'unpaid' | 'partially_paid' | 'paid' | 'overdue' 
 export type PaymentStatus =
   | 'created'
   | 'pending'
+  | 'pending_verification'
   | 'authorized'
   | 'verified'
   | 'failed'
+  | 'rejected'
+  | 'cancelled'
   | 'refunded'
   | 'partially_refunded';
 
@@ -127,7 +130,7 @@ export interface Payment {
   assessment_id: string;
   citizen_id: string;
   idempotency_key: string;
-  provider: 'razorpay' | 'simulated';
+  provider: 'razorpay' | 'simulated' | 'upi_qr';
   is_simulated: boolean;
   gateway_order_id: string;
   gateway_payment_id: string | null;
@@ -140,6 +143,11 @@ export interface Payment {
   verified_at: string | null;
   created_at: string;
   updated_at: string;
+  transaction_reference?: string | null;
+  payment_date?: string | null;
+  payment_remarks?: string | null;
+  submitted_at?: string | null;
+  rejection_reason?: string | null;
 }
 
 export interface Receipt {

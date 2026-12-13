@@ -52,6 +52,44 @@ export function DesktopCursor() {
 
     let rafId = 0;
 
+    const tick = () => {
+      rafId = 0;
+      if (document.hidden || !visibleRef.current) return;
+
+      const dxRing = targetPos.current.x - ringPos.current.x;
+      const dyRing = targetPos.current.y - ringPos.current.y;
+      const dxDot = targetPos.current.x - dotPos.current.x;
+      const dyDot = targetPos.current.y - dotPos.current.y;
+
+      ringPos.current.x += dxRing * 0.16;
+      ringPos.current.y += dyRing * 0.16;
+      dotPos.current.x += dxDot * 0.55;
+      dotPos.current.y += dyDot * 0.55;
+
+      if (ringRef.current) {
+        ringRef.current.style.transform = `translate3d(${ringPos.current.x}px, ${ringPos.current.y}px, 0) translate(-50%, -50%)`;
+      }
+      if (dotRef.current) {
+        dotRef.current.style.transform = `translate3d(${dotPos.current.x}px, ${dotPos.current.y}px, 0) translate(-50%, -50%)`;
+      }
+
+      const settled =
+        Math.abs(dxRing) < 0.12 &&
+        Math.abs(dyRing) < 0.12 &&
+        Math.abs(dxDot) < 0.12 &&
+        Math.abs(dyDot) < 0.12;
+
+      if (!settled) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const scheduleTick = () => {
+      if (!rafId && !document.hidden) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
     const resolveCursorState = (target: EventTarget | null): CursorState => {
       if (!(target instanceof Element)) return { variant: 'default', label: '' };
 
@@ -104,7 +142,6 @@ export function DesktopCursor() {
         return;
       }
 
-      // Gentle magnetic pull toward hovered magnetic interactive center
       let nextX = event.clientX;
       let nextY = event.clientY;
       if (event.target instanceof Element) {
@@ -130,6 +167,8 @@ export function DesktopCursor() {
         setVisible(true);
       }
 
+      scheduleTick();
+
       const next = resolveCursorState(event.target);
       const nextKey = `${next.variant}:${next.label}`;
       if (nextKey !== stateKeyRef.current) {
@@ -145,39 +184,34 @@ export function DesktopCursor() {
     const handleUp = () => setPressed(false);
     const handleLeave = () => {
       visibleRef.current = false;
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
       setVisible(false);
       setPressed(false);
     };
-
-    const tick = () => {
-      ringPos.current.x += (targetPos.current.x - ringPos.current.x) * 0.15;
-      ringPos.current.y += (targetPos.current.y - ringPos.current.y) * 0.15;
-      dotPos.current.x += (targetPos.current.x - dotPos.current.x) * 0.55;
-      dotPos.current.y += (targetPos.current.y - dotPos.current.y) * 0.55;
-
-      if (ringRef.current) {
-        ringRef.current.style.transform = `translate3d(${ringPos.current.x}px, ${ringPos.current.y}px, 0) translate(-50%, -50%)`;
+    const handleVisibility = () => {
+      if (document.hidden && rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
       }
-      if (dotRef.current) {
-        dotRef.current.style.transform = `translate3d(${dotPos.current.x}px, ${dotPos.current.y}px, 0) translate(-50%, -50%)`;
-      }
-
-      rafId = window.requestAnimationFrame(tick);
     };
 
-    rafId = window.requestAnimationFrame(tick);
     window.addEventListener('pointermove', handleMove, { passive: true });
     window.addEventListener('pointerdown', handleDown, { passive: true });
     window.addEventListener('pointerup', handleUp, { passive: true });
     document.addEventListener('mouseleave', handleLeave);
+    document.addEventListener('visibilitychange', handleVisibility);
     window.addEventListener('blur', handleLeave);
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('pointermove', handleMove);
       window.removeEventListener('pointerdown', handleDown);
       window.removeEventListener('pointerup', handleUp);
       document.removeEventListener('mouseleave', handleLeave);
+      document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('blur', handleLeave);
     };
   }, [enabled]);

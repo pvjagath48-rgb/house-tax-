@@ -28,7 +28,7 @@ import {
   sendAnnouncementSchema,
 } from '../validators/communication.validator.js';
 import { uuidParamSchema } from '../validators/common.validator.js';
-import { dashboardFilterSchema } from '../validators/payment.validator.js';
+import { dashboardFilterSchema, rejectUpiPaymentSchema } from '../validators/payment.validator.js';
 import {
   adminPropertiesQuerySchema,
   rejectPropertySchema,
@@ -132,6 +132,9 @@ adminRouter.get(
 );
 
 // Payments & Defaulters
+adminRouter.get('/payments/upi', asyncHandler(adminManagementController.listUpiPayments));
+adminRouter.post('/payments/upi/:id/verify', validateRequest({ params: uuidParamSchema }), asyncHandler(adminManagementController.verifyUpiPayment));
+adminRouter.post('/payments/upi/:id/reject', validateRequest({ params: uuidParamSchema, body: rejectUpiPaymentSchema }), asyncHandler(adminManagementController.rejectUpiPayment));
 adminRouter.get(
   '/payments',
   validateRequest({ query: adminPaymentsQuerySchema }),

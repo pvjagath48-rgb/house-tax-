@@ -395,6 +395,20 @@ export const adminService = {
     });
   },
 
+  async listUpiPayments(params: { page?: number; limit?: number; status?: string } = {}, signal?: AbortSignal) {
+    return apiRequest<AdminPaymentRecord[], PaginationMeta>(`/admin/payments/upi${toQuery(params)}`, { signal });
+  },
+
+  async verifyUpiPayment(paymentId: string) {
+    const res = await apiRequest<{ payment_id: string; receipt_id: string }>(`/admin/payments/upi/${paymentId}/verify`, { method: 'POST' });
+    return res.data;
+  },
+
+  async rejectUpiPayment(paymentId: string, reason: string) {
+    const res = await apiRequest<{ payment: AdminPaymentRecord }>(`/admin/payments/upi/${paymentId}/reject`, { method: 'POST', body: { reason } });
+    return res.data.payment;
+  },
+
   async listDefaulters(
     params: {
       page?: number;

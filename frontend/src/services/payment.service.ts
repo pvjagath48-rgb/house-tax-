@@ -8,6 +8,7 @@ export interface GatewayConfigResponse {
   webhookConfigured: boolean;
   simulatedPaymentsEnabled: boolean;
   warnings: string[];
+  upiQr: { enabled: boolean; assetUrl: string; instructions: string };
 }
 
 export interface CreateOrderResponse {
@@ -51,6 +52,18 @@ export const paymentService = {
       body: input,
     });
     return res.data;
+  },
+
+  async submitUpi(input: {
+    assessmentId: string;
+    transactionReference: string;
+    amount: number;
+    paymentDate: string;
+    paymentApp: 'google_pay' | 'phonepe' | 'paytm' | 'bhim' | 'other';
+    remarks?: string;
+  }) {
+    const res = await apiRequest<{ payment: Payment }>('/payments/upi/submit', { method: 'POST', body: input });
+    return res.data.payment;
   },
 
   async verify(input: {
