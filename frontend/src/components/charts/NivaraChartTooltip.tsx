@@ -73,7 +73,7 @@ export function NivaraChartTooltip({
               key={`${String(entry.dataKey ?? displayName)}-${index}`}
               className="flex items-center justify-between gap-4"
             >
-              <span className="flex items-center gap-2 text-[#D4DDD8]">
+              <span className="flex items-center gap-2 whitespace-nowrap text-[#D4DDD8]">
                 <span
                   className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-white/20"
                   style={{ backgroundColor: swatchColor }}
@@ -81,7 +81,9 @@ export function NivaraChartTooltip({
                 />
                 <span>{displayName}</span>
               </span>
-              <span className="font-mono font-semibold text-white">{displayValue}</span>
+              <span className="font-mono font-semibold whitespace-nowrap text-white">
+                {displayValue}
+              </span>
             </div>
           );
         })}

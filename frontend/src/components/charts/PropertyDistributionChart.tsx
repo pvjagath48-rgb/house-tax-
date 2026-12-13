@@ -60,18 +60,18 @@ export function PropertyDistributionChart({
 
   return (
     <div
-      className="grid grid-cols-1 items-center gap-5 sm:grid-cols-[minmax(0,220px)_minmax(0,1fr)]"
+      className="grid grid-cols-1 items-center gap-4 md:grid-cols-[192px_minmax(0,1fr)]"
       aria-label={ariaLabel}
     >
-      <div className="relative mx-auto h-56 w-56 shrink-0">
+      <div className="relative mx-auto h-48 w-48 shrink-0">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
               data={normalized}
               dataKey="count"
               nameKey="label"
-              innerRadius={60}
-              outerRadius={88}
+              innerRadius={52}
+              outerRadius={76}
               paddingAngle={3}
               stroke="rgba(5, 7, 6, 0.9)"
               strokeWidth={2}
@@ -105,29 +105,29 @@ export function PropertyDistributionChart({
           <span className="text-[10px] font-semibold tracking-[0.14em] text-[#929B96] uppercase">
             Total
           </span>
-          <span className="font-mono text-lg font-bold text-[#F5F7F5]">
+          <span className="font-mono text-base font-bold text-[#F5F7F5]">
             {formatInteger(totalCount)} {totalCount === 1 ? 'prop' : 'props'}
           </span>
         </div>
       </div>
 
-      <ul className="space-y-2.5" aria-label="Property distribution details">
+      <ul className="min-w-0 space-y-2.5" aria-label="Property distribution details">
         {normalized.map((entry) => (
           <li
             key={entry.propertyType}
-            className="rounded-xl border border-white/10 bg-[#0D1411]/85 px-3.5 py-2.5 transition-colors hover:border-[#00E58A]/35"
+            className="rounded-xl border border-white/10 bg-[#0D1411]/85 px-3 py-2.5 transition-colors hover:border-[#00E58A]/35"
           >
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+              <div className="flex min-w-0 items-center gap-2">
                 <span
-                  className="h-3 w-3 shrink-0 rounded-full ring-2 ring-white/15"
+                  className="h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-white/15"
                   style={{ backgroundColor: entry.color }}
                   aria-hidden="true"
                 />
-                <span className="text-sm font-semibold text-[#F5F7F5]">{entry.label}</span>
+                <span className="truncate text-sm font-semibold text-[#F5F7F5]">{entry.label}</span>
               </div>
-              <div className="flex items-baseline gap-2 text-right font-mono">
-                <span className="text-sm font-semibold text-white">
+              <div className="flex shrink-0 items-baseline gap-1.5 font-mono whitespace-nowrap">
+                <span className="text-xs font-semibold text-white">
                   {formatInteger(entry.count)} {entry.count === 1 ? 'property' : 'properties'}
                 </span>
                 <span className="text-xs font-medium text-[#9FFFA3]">
