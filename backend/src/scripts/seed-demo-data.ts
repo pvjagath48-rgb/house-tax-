@@ -857,6 +857,22 @@ async function seed(): Promise<void> {
       }
       property = insertedProp;
       propertiesCreated += 1;
+    } else if (property.owner_id !== owner.id) {
+      // Demo accounts are stable by email, but older seed runs may have left
+      // the row attached to a previous profile id. Reconcile ownership so the
+      // citizen API and its authorization checks agree.
+      const { data: repairedProperty, error: repairError } = await admin
+        .from('properties')
+        .update({ owner_id: owner.id })
+        .eq('id', property.id)
+        .select('*')
+        .single<PropertyRecord>();
+      if (repairError || !repairedProperty) {
+        throw new Error(
+          `Could not repair property owner ${spec.propertyNumber}: ${repairError?.message ?? 'unknown error'}`,
+        );
+      }
+      property = repairedProperty;
     }
 
     if (
@@ -979,6 +995,19 @@ async function seed(): Promise<void> {
 
       assessment = createdBundle.assessment;
       assessmentsCreated += 1;
+    } else if (assessment.owner_id !== owner.id) {
+      const { data: repairedAssessment, error: repairError } = await admin
+        .from('tax_assessments')
+        .update({ owner_id: owner.id })
+        .eq('id', assessment.id)
+        .select('*')
+        .single<typeof assessment>();
+      if (repairError || !repairedAssessment) {
+        throw new Error(
+          `Could not repair assessment owner ${assessment.assessment_number}: ${repairError?.message ?? 'unknown error'}`,
+        );
+      }
+      assessment = repairedAssessment;
     }
 
     if (

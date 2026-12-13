@@ -262,6 +262,11 @@ export function NotificationsPage() {
         ) : notificationsQuery.isError ? (
           <ErrorState
             title="Could not load notifications"
+            description={
+              notificationsQuery.error instanceof ApiError
+                ? notificationsQuery.error.message
+                : 'The service could not complete your request right now. Please try again.'
+            }
             onRetry={() => void notificationsQuery.refetch()}
           />
         ) : items.length === 0 ? (

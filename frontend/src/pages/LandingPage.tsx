@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Shield } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { HeroSection } from '../components/landing/HeroSection';
 import { AssessmentPaymentShowcase } from '../components/landing/AssessmentPaymentShowcase';
@@ -104,12 +105,23 @@ export function LandingPage() {
       activeSection={activeSection}
       navActions={
         <>
-          <OutlineButton size="sm" onClick={() => navigate('/login')}>
-            Citizen Login
-          </OutlineButton>
-          <PrimaryButton size="sm" onClick={() => navigate('/register')}>
-            Get Started
-          </PrimaryButton>
+          <div className="flex items-center gap-2">
+            <OutlineButton size="sm" onClick={() => navigate('/login')}>
+              Citizen Login
+            </OutlineButton>
+            <PrimaryButton size="sm" onClick={() => navigate('/register')}>
+              Get Started
+            </PrimaryButton>
+          </div>
+          <div className="ml-1 flex items-center border-l border-white/15 pl-3">
+            <OutlineButton
+              size="sm"
+              leftIcon={<Shield className="h-3.5 w-3.5" aria-hidden="true" />}
+              onClick={() => navigate('/admin/login')}
+            >
+              Admin Login
+            </OutlineButton>
+          </div>
         </>
       }
       footerContent={<LandingFooter />}

@@ -7,6 +7,7 @@ import { StatusBadge } from '../../components/portal/StatusBadge';
 import { OutlineButton, PrimaryButton } from '../../components/ui/Button';
 import { PremiumCard } from '../../components/ui/Card';
 import { CitizenLayout } from '../../layouts/CitizenLayout';
+import { ApiError } from '../../services/api';
 import { assessmentService } from '../../services/assessment.service';
 import { formatCurrency } from '../../utils/formatters';
 
@@ -49,7 +50,11 @@ export function AssessmentDetailPage() {
         ) : detailQuery.isError || !assessment ? (
           <ErrorState
             title="Assessment Unavailable"
-            description="Could not retrieve this tax assessment breakdown."
+            description={
+              detailQuery.error instanceof ApiError
+                ? detailQuery.error.message
+                : 'Could not retrieve this tax assessment breakdown.'
+            }
             onRetry={() => void detailQuery.refetch()}
           />
         ) : (
