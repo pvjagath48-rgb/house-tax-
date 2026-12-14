@@ -20,11 +20,11 @@ export interface BaseButtonProps extends Omit<HTMLMotionProps<'button'>, 'childr
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-[var(--color-lime)] text-[#071008] border border-transparent hover:bg-[#ddff79] hover:shadow-[0_12px_32px_rgba(201,255,74,0.18)]',
+    'bg-[var(--color-lime)] text-[var(--color-text-inverse)] border border-transparent hover:bg-[var(--color-lime-hover)] hover:shadow-[0_12px_32px_rgba(0,0,0,0.12)]',
   secondary:
-    'bg-[var(--color-surface-elevated)] text-[var(--color-metal-light)] border border-white/15 hover:border-white/30 hover:bg-[#1b2620]',
+    'bg-[var(--color-surface-elevated)] text-[var(--color-metal-light)] border border-[var(--color-border-strong)] hover:border-[var(--color-border-strong)] hover:bg-[var(--color-bg-secondary)]',
   outline:
-    'bg-transparent text-[var(--color-text-primary)] border border-white/25 hover:border-[var(--color-lime)] hover:text-[var(--color-lime)]',
+    'bg-transparent text-[var(--color-text-primary)] border border-[var(--color-border-strong)] hover:border-[var(--color-lime)] hover:text-[var(--color-lime)]',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {

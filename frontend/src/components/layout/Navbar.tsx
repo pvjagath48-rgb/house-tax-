@@ -9,6 +9,7 @@ import { BrandMark } from '../common/BrandMark';
 import { IconButton } from '../ui/Button';
 import { MobileNavigation, type NavItem } from './MobileNavigation';
 import { PageContainer } from './PageContainer';
+import { ThemeSwitcher } from './ThemeSwitcher';
 
 export interface NavbarProps {
   items: ReadonlyArray<NavItem>;
@@ -49,7 +50,7 @@ export function Navbar({ items, actions, transparent = false, activeSection }: N
           'z-[var(--z-navbar)] w-full transition-all duration-300',
           transparent ? 'fixed top-0 right-0 left-0' : 'sticky top-0',
           solidHeader
-            ? 'border-b border-white/10 bg-[#050706]/80 shadow-[0_12px_40px_rgba(0,0,0,0.28)] backdrop-blur-2xl'
+            ? 'border-b border-[var(--color-border)] bg-[var(--color-bg-primary)]/80 shadow-[0_12px_40px_rgba(0,0,0,0.28)] backdrop-blur-2xl'
             : 'border-b border-transparent bg-transparent',
         )}
       >
@@ -115,6 +116,8 @@ export function Navbar({ items, actions, transparent = false, activeSection }: N
           <div className="flex items-center gap-2.5">
             {actions && <div className="hidden items-center gap-2.5 lg:flex">{actions}</div>}
 
+            <ThemeSwitcher />
+
             <IconButton
               variant="outline"
               aria-label="Open navigation menu"
@@ -122,7 +125,7 @@ export function Navbar({ items, actions, transparent = false, activeSection }: N
               data-cursor-label="MENU"
               onClick={() => setMenuOpen(true)}
               icon={<Menu className="h-4 w-4" aria-hidden="true" />}
-              className="h-10 w-10 min-h-[40px] border-white/20 bg-white/[0.03] hover:border-[var(--color-lime)]"
+              className="h-10 w-10 min-h-[40px] border-[var(--color-border-strong)] bg-[var(--color-surface)] hover:border-[var(--color-lime)]"
             />
           </div>
         </PageContainer>

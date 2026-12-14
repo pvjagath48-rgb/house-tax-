@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Breadcrumbs, type BreadcrumbItem } from '../components/layout/Breadcrumbs';
 import type { NavItem } from '../components/layout/MobileNavigation';
 import { Sidebar } from '../components/layout/Sidebar';
+import { ThemeSwitcher } from '../components/layout/ThemeSwitcher';
 import { IconButton } from '../components/ui/Button';
 import { Drawer } from '../components/ui/Drawer';
 
@@ -64,7 +65,7 @@ export function DashboardShell({
           <div className="absolute -top-28 right-12 h-72 w-72 rounded-full bg-[var(--color-emerald-primary)]/7 blur-[120px]" />
         </div>
 
-        <header className="sticky top-0 z-[var(--z-sticky)] flex h-[var(--navbar-height)] items-center justify-between gap-4 border-b border-white/10 bg-[#050706]/82 px-4 shadow-[0_8px_32px_rgba(0,0,0,0.28)] backdrop-blur-2xl sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-[var(--z-sticky)] flex h-[var(--navbar-height)] items-center justify-between gap-4 border-b border-[var(--color-border)] bg-[var(--color-bg-primary)]/82 px-4 shadow-[0_8px_32px_rgba(0,0,0,0.28)] backdrop-blur-2xl sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <IconButton
               variant="outline"
@@ -75,7 +76,10 @@ export function DashboardShell({
             />
             {breadcrumbs && breadcrumbs.length > 0 && <Breadcrumbs items={breadcrumbs} />}
           </div>
-          {headerActions && <div className="flex shrink-0 items-center gap-3">{headerActions}</div>}
+          <div className="flex shrink-0 items-center gap-3">
+            {headerActions}
+            <ThemeSwitcher />
+          </div>
         </header>
 
         <main className="relative z-10 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>

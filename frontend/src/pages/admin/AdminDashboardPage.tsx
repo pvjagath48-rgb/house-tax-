@@ -112,7 +112,7 @@ export function AdminDashboardPage() {
       <div className="space-y-8">
         <motion.section
           {...getMotionProps(reducedMotion, slideUpVariants)}
-          className="relative overflow-hidden rounded-[var(--radius-xl)] border border-white/12 bg-gradient-to-br from-[#0e1713]/95 via-[#090f0c]/90 to-[#060908]/95 p-6 shadow-[var(--shadow-elevated)] backdrop-blur-xl sm:p-8"
+          className="theme-dashboard-hero relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border-strong)] p-6 shadow-[var(--shadow-elevated)] backdrop-blur-xl sm:p-8"
         >
           <div
             aria-hidden="true"
@@ -163,7 +163,7 @@ export function AdminDashboardPage() {
           </div>
 
           {/* 6-Pillar Governance Quick-Command Strip */}
-          <div className="relative z-10 mt-6 grid grid-cols-2 gap-2.5 border-t border-white/10 pt-5 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="relative z-10 mt-6 grid grid-cols-2 gap-2.5 border-t border-[var(--color-border)] pt-5 sm:grid-cols-3 lg:grid-cols-6">
             {[
               {
                 label: 'Citizens',
@@ -207,7 +207,7 @@ export function AdminDashboardPage() {
                 <Link
                   key={item.label}
                   to={item.to}
-                  className="group rounded-[var(--radius-md)] border border-white/10 bg-[#070c0a]/80 px-3.5 py-2.5 transition-colors hover:border-[var(--color-lime)]/45"
+                  className="theme-dashboard-tile group rounded-[var(--radius-md)] border border-[var(--color-border)] px-3.5 py-2.5 transition-colors hover:border-[var(--color-lime)]/45"
                 >
                   <div className="flex items-center justify-between text-[10px] tracking-[0.14em] text-[var(--color-text-muted)] uppercase">
                     <span>{item.label}</span>

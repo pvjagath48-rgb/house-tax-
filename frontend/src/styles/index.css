@@ -63,6 +63,14 @@
   }
 }
 
+.theme-dashboard-hero {
+  background: linear-gradient(135deg, var(--color-dashboard-hero-start), var(--color-dashboard-hero-mid) 58%, var(--color-dashboard-hero-end));
+}
+
+.theme-dashboard-tile {
+  background: var(--color-dashboard-tile);
+}
+
 /* Typography Semantic Utilities */
 .type-display {
   font-family: var(--font-display);

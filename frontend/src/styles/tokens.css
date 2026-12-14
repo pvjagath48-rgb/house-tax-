@@ -12,6 +12,11 @@
   --color-metal-dark: #35413b;
   --color-lime: #c9ff4a;
   --color-lime-soft: rgba(201, 255, 74, 0.12);
+  --color-lime-hover: #ddff79;
+  --color-dashboard-hero-start: rgba(14, 23, 19, 0.95);
+  --color-dashboard-hero-mid: rgba(9, 15, 12, 0.9);
+  --color-dashboard-hero-end: rgba(6, 9, 8, 0.95);
+  --color-dashboard-tile: rgba(7, 12, 10, 0.8);
 
   /* Brand Emerald Accents */
   --color-emerald-primary: #00e58a;
@@ -98,4 +103,36 @@
   --duration-fast: 150ms;
   --duration-base: 240ms;
   --duration-slow: 420ms;
+}
+
+/* The default dark palette above is intentionally unchanged. */
+[data-theme='normal'] {
+  color-scheme: light;
+  --color-bg-primary: #f7faf8;
+  --color-bg-secondary: #eef3f0;
+  --color-surface: #ffffff;
+  --color-surface-elevated: #ffffff;
+  --color-surface-glass: rgba(255, 255, 255, 0.86);
+  --color-metal-light: #25352d;
+  --color-metal-mid: #5b6c63;
+  --color-metal-dark: #a9b8b0;
+  --color-lime: #168657;
+  --color-lime-soft: rgba(22, 134, 87, 0.1);
+  --color-lime-hover: #0b7349;
+  --color-dashboard-hero-start: #ffffff;
+  --color-dashboard-hero-mid: #f4f8f5;
+  --color-dashboard-hero-end: #e9f1ec;
+  --color-dashboard-tile: rgba(255, 255, 255, 0.72);
+  --color-emerald-primary: #008f5a;
+  --color-emerald-secondary: #087548;
+  --color-emerald-muted: rgba(0, 143, 90, 0.1);
+  --color-emerald-border: rgba(0, 110, 70, 0.28);
+  --color-text-primary: #14231c;
+  --color-text-secondary: #506159;
+  --color-text-muted: #718079;
+  --color-text-inverse: #ffffff;
+  --color-border: rgba(20, 35, 28, 0.12);
+  --color-border-strong: rgba(20, 35, 28, 0.22);
+  --shadow-card: 0 12px 36px -14px rgba(20, 35, 28, 0.18);
+  --shadow-elevated: 0 24px 64px -16px rgba(20, 35, 28, 0.2);
 }

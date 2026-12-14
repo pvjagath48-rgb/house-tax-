@@ -73,7 +73,7 @@ export function MobileNavigation({
           animate={{ opacity: 1 }}
           exit={reducedMotion ? { opacity: 0 } : { opacity: 0 }}
           transition={{ duration: reducedMotion ? 0 : 0.35, ease: NIVARA_EASE }}
-          className="fixed inset-0 z-[var(--z-drawer)] flex flex-col overflow-y-auto bg-[#050706]/96 backdrop-blur-2xl"
+          className="fixed inset-0 z-[var(--z-drawer)] flex flex-col overflow-y-auto bg-[var(--color-bg-primary)]/96 backdrop-blur-2xl"
         >
           {/* Animated Architectural Backdrop Layers */}
           <motion.div
@@ -90,7 +90,7 @@ export function MobileNavigation({
           </motion.div>
 
           {/* Top Bar */}
-          <header className="relative z-10 border-b border-white/10">
+          <header className="relative z-10 border-b border-[var(--color-border)]">
             <PageContainer className="flex h-[4.75rem] items-center justify-between gap-4">
               <BrandMark size="sm" withTagline />
               <div className="flex items-center gap-3">
@@ -117,7 +117,7 @@ export function MobileNavigation({
                 <p className="mb-5 font-mono text-[11px] tracking-[0.22em] text-[var(--color-lime)] uppercase">
                   NAVIGATION DIRECTORY
                 </p>
-                <ul className="divide-y divide-white/10 border-y border-white/10">
+                <ul className="divide-y divide-[var(--color-border)] border-y border-[var(--color-border)]">
                   {items.map((item, idx) => {
                     const isHash = item.to.startsWith('#');
                     const hashActive = isHash && activeSection === item.to.slice(1);
