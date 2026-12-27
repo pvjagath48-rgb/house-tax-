@@ -25,9 +25,11 @@ export const adminPaymentsQuerySchema = z.object({
     .enum([
       'created',
       'pending',
+      'pending_verification',
       'authorized',
       'verified',
       'failed',
+      'rejected',
       'refunded',
       'partially_refunded',
     ])

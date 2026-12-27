@@ -29,7 +29,7 @@ export function AdminPaymentsPage() {
   const queryClient = useQueryClient();
 
   const paymentsQuery = useQuery({
-    queryKey: ['admin', 'payments', { page, search, status, provider, from, to }],
+    queryKey: ['admin', 'payments', { page, search, status, provider, from, to, upiOnly }],
     queryFn: ({ signal }) =>
       upiOnly ? adminService.listUpiPayments({ page, limit: PAGE_LIMIT, status }, signal) : adminService.listPayments(
         { page, limit: PAGE_LIMIT, search, status, provider, from, to },
@@ -140,6 +140,8 @@ export function AdminPaymentsPage() {
             options={[
               { label: 'All Statuses', value: '' },
               { label: 'Verified', value: 'verified' },
+              { label: 'Pending verification', value: 'pending_verification' },
+              { label: 'Rejected', value: 'rejected' },
               { label: 'Created', value: 'created' },
               { label: 'Pending', value: 'pending' },
               { label: 'Failed', value: 'failed' },

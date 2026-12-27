@@ -91,13 +91,35 @@ export const adminManagementService = {
   async listUpiSubmissions(params: { page: number; limit: number; status?: string }) {
     const client = getSupabaseAdminClient();
     const result = await paymentRepository.listUpiSubmissions(client, params);
-    const [profiles, assessments] = await Promise.all([
+    const [profiles, assessments, properties] = await Promise.all([
       client.from('profiles').select('id, full_name, email'),
       client.from('tax_assessments').select('id, assessment_number, property_id, financial_year'),
+      client.from('properties').select('id, property_number'),
     ]);
     const profileMap = new Map((profiles.data ?? []).map((p) => [p.id, p]));
     const assessmentMap = new Map((assessments.data ?? []).map((a) => [a.id, a]));
-    return { ...result, items: result.items.map((payment) => ({ ...payment, citizen: profileMap.get(payment.citizen_id) ?? null, assessment: assessmentMap.get(payment.assessment_id) ?? null })) };
+    const propertyMap = new Map((properties.data ?? []).map((p) => [p.id, p]));
+
+    // Keep this endpoint compatible with the regular admin payment ledger. The
+    // page renders AdminPaymentRecord rows, so returning only nested citizen and
+    // assessment objects makes the UPI view fail as soon as it tries to render
+    // the first result.
+    return {
+      ...result,
+      items: result.items.map((payment) => {
+        const citizen = profileMap.get(payment.citizen_id);
+        const assessment = assessmentMap.get(payment.assessment_id);
+        return {
+          ...payment,
+          property_number: assessment ? (propertyMap.get(assessment.property_id)?.property_number ?? '—') : '—',
+          financial_year: assessment?.financial_year ?? '—',
+          citizen_name: citizen?.full_name ?? 'Citizen',
+          citizen_email: citizen?.email ?? '',
+          citizen: citizen ?? null,
+          assessment: assessment ?? null,
+        };
+      }),
+    };
   },
 
   async verifyUpiPayment(actor: AuthenticatedUser, paymentId: string) {
