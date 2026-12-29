@@ -15,7 +15,7 @@ import type {
 } from '../types/domain.js';
 import { mapDatabaseError } from '../utils/databaseError.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../utils/errors.js';
-import { analyticsService } from './analytics.service.js';
+import { analyticsService, invalidateAnalyticsCache } from './analytics.service.js';
 import { paymentRepository } from '../repositories/payment.repository.js';
 import { communicationService } from './communication.service.js';
 import { randomUUID } from 'node:crypto';
@@ -91,11 +91,33 @@ export const adminManagementService = {
   async listUpiSubmissions(params: { page: number; limit: number; status?: string }) {
     const client = getSupabaseAdminClient();
     const result = await paymentRepository.listUpiSubmissions(client, params);
-    const [profiles, assessments, properties] = await Promise.all([
-      client.from('profiles').select('id, full_name, email'),
-      client.from('tax_assessments').select('id, assessment_number, property_id, financial_year'),
-      client.from('properties').select('id, property_number'),
+    const citizenIds = [...new Set(result.items.map((item) => item.citizen_id))];
+    const assessmentIds = [...new Set(result.items.map((item) => item.assessment_id))];
+
+    const [profiles, assessments] = await Promise.all([
+      citizenIds.length
+        ? client
+            .from('profiles')
+            .select('id, full_name, email')
+            .in('id', citizenIds)
+        : Promise.resolve({ data: [], error: null }),
+      assessmentIds.length
+        ? client
+            .from('tax_assessments')
+            .select('id, assessment_number, property_id, financial_year')
+            .in('id', assessmentIds)
+        : Promise.resolve({ data: [], error: null }),
     ]);
+
+    const propertyIds = [
+      ...new Set(
+        ((assessments.data ?? []) as Array<{ property_id: string }>).map((a) => a.property_id),
+      ),
+    ];
+    const properties = propertyIds.length
+      ? await client.from('properties').select('id, property_number').in('id', propertyIds)
+      : { data: [], error: null };
+
     const profileMap = new Map((profiles.data ?? []).map((p) => [p.id, p]));
     const assessmentMap = new Map((assessments.data ?? []).map((a) => [a.id, a]));
     const propertyMap = new Map((properties.data ?? []).map((p) => [p.id, p]));
@@ -133,6 +155,7 @@ export const adminManagementService = {
     const receiptNumber = `RCPT-${new Date().getFullYear()}-${randomUUID().slice(0, 8).toUpperCase()}`;
     const result = await paymentRepository.verifyUpi(client, { paymentId, adminId: actor.id, receiptNumber, snapshot: { platformName: 'NIVARA', citizenName: profile.data?.full_name ?? 'Citizen', citizenEmail: profile.data?.email ?? '', propertyNumber: property.data?.property_number ?? 'N/A', propertyAddress: property.data ? `${property.data.address_line}, ${property.data.city} ${property.data.postal_code}` : 'N/A', assessmentNumber: assessment.data.assessment_number, financialYear: assessment.data.financial_year, amountPaid: payment.amount, paymentReference: payment.transaction_reference, paymentMethod: 'UPI' } });
     if (!result.already_processed) {
+      invalidateAnalyticsCache();
       await Promise.all([
         auditRepository.record(client, { actorId: actor.id, action: 'payment.verify_upi', entityType: 'payment', entityId: paymentId, details: { transactionReference: payment.transaction_reference, amount: payment.amount } }),
         communicationService.dispatchEvent({ userId: payment.citizen_id, recipientEmail: profile.data?.email, category: 'payment', type: 'payment_verified', title: 'UPI payment verified', message: `Your UPI payment ${payment.transaction_reference} has been verified.`, entityType: 'payment', entityId: paymentId, templateName: 'payment_confirmation', templateData: { citizenName: profile.data?.full_name ?? 'Citizen', amount: `INR ${payment.amount}`, paymentReference: payment.transaction_reference }, dedupeKey: `upi_verified:${paymentId}` }),
@@ -145,6 +168,7 @@ export const adminManagementService = {
     const client = getSupabaseAdminClient();
     const payment = await paymentRepository.rejectUpi(client, paymentId, actor.id, reason);
     if (!payment) throw new ConflictError('Payment is no longer awaiting verification');
+    invalidateAnalyticsCache();
     await auditRepository.record(client, { actorId: actor.id, action: 'payment.reject_upi', entityType: 'payment', entityId: paymentId, details: { reason } });
     return payment;
   },
@@ -168,6 +192,7 @@ export const adminManagementService = {
     if (error) throw mapDatabaseError(error, 'Failed to update account status');
     if (!data) throw new NotFoundError('Citizen profile not found');
 
+    invalidateAnalyticsCache();
     await auditRepository.record(adminClient, {
       actorId: actor.id,
       action: isActive ? 'citizen.activate' : 'citizen.deactivate',
@@ -190,6 +215,87 @@ export const adminManagementService = {
     to?: string;
   }) {
     const adminClient = getSupabaseAdminClient();
+    const start = (params.page - 1) * params.limit;
+
+    if (!params.search) {
+      let pagedQuery = adminClient
+        .from('payments')
+        .select('*', { count: 'exact' })
+        .order('created_at', { ascending: false });
+
+      if (params.status) pagedQuery = pagedQuery.eq('status', params.status);
+      if (params.provider) pagedQuery = pagedQuery.eq('provider', params.provider);
+      if (params.from) pagedQuery = pagedQuery.gte('created_at', `${params.from}T00:00:00.000Z`);
+      if (params.to) pagedQuery = pagedQuery.lte('created_at', `${params.to}T23:59:59.999Z`);
+
+      const payRes = await pagedQuery
+        .range(start, start + params.limit - 1)
+        .returns<PaymentRecord[]>();
+
+      if (payRes.error) throw mapDatabaseError(payRes.error, 'Failed to list payments');
+
+      const pagePayments = payRes.data ?? [];
+      const assessmentIds = [...new Set(pagePayments.map((p) => p.assessment_id))];
+      const citizenIds = [...new Set(pagePayments.map((p) => p.citizen_id))];
+
+      const [assessRes, profileRes] = await Promise.all([
+        assessmentIds.length
+          ? adminClient
+              .from('tax_assessments')
+              .select('id, property_id, financial_year')
+              .in('id', assessmentIds)
+          : Promise.resolve({ data: [], error: null }),
+        citizenIds.length
+          ? adminClient.from('profiles').select('id, full_name, email').in('id', citizenIds)
+          : Promise.resolve({ data: [], error: null }),
+      ]);
+
+      const propertyIds = [
+        ...new Set(
+          ((assessRes.data ?? []) as Array<{ property_id: string }>).map((a) => a.property_id),
+        ),
+      ];
+      const propRes = propertyIds.length
+        ? await adminClient.from('properties').select('id, property_number').in('id', propertyIds)
+        : { data: [], error: null };
+
+      const assessMap = new Map(
+        (
+          (assessRes.data ?? []) as Array<{
+            id: string;
+            property_id: string;
+            financial_year: string;
+          }>
+        ).map((a) => [a.id, a]),
+      );
+      const propMap = new Map(
+        ((propRes.data ?? []) as Array<{ id: string; property_number: string }>).map((p) => [
+          p.id,
+          p.property_number,
+        ]),
+      );
+      const userMap = new Map(
+        ((profileRes.data ?? []) as Array<{ id: string; full_name: string; email: string }>).map(
+          (u) => [u.id, u],
+        ),
+      );
+
+      return {
+        items: pagePayments.map((pay) => {
+          const assess = assessMap.get(pay.assessment_id);
+          const citizen = userMap.get(pay.citizen_id);
+          return {
+            ...pay,
+            property_number: assess ? (propMap.get(assess.property_id) ?? '—') : '—',
+            financial_year: assess?.financial_year ?? '—',
+            citizen_name: citizen?.full_name ?? 'Citizen',
+            citizen_email: citizen?.email ?? '',
+          };
+        }),
+        total: payRes.count ?? pagePayments.length,
+      };
+    }
+
     let query = adminClient.from('payments').select('*').order('created_at', { ascending: false });
 
     if (params.status) query = query.eq('status', params.status);
@@ -223,6 +329,7 @@ export const adminManagementService = {
       ),
     );
 
+    const q = params.search.toLowerCase();
     const enriched = (payRes.data ?? [])
       .map((pay) => {
         const assess = assessMap.get(pay.assessment_id);
@@ -235,18 +342,14 @@ export const adminManagementService = {
           citizen_email: citizen?.email ?? '',
         };
       })
-      .filter((row) => {
-        if (!params.search) return true;
-        const q = params.search.toLowerCase();
-        return (
+      .filter(
+        (row) =>
           row.gateway_order_id.toLowerCase().includes(q) ||
           (row.gateway_payment_id ?? '').toLowerCase().includes(q) ||
           row.property_number.toLowerCase().includes(q) ||
-          row.citizen_name.toLowerCase().includes(q)
-        );
-      });
+          row.citizen_name.toLowerCase().includes(q),
+      );
 
-    const start = (params.page - 1) * params.limit;
     return {
       items: enriched.slice(start, start + params.limit),
       total: enriched.length,
@@ -407,6 +510,7 @@ export const adminManagementService = {
 
     if (error) throw mapDatabaseError(error, 'Failed to create ward');
 
+    invalidateAnalyticsCache();
     await auditRepository.record(adminClient, {
       actorId: actor.id,
       action: 'ward.create',
@@ -442,6 +546,7 @@ export const adminManagementService = {
     if (error) throw mapDatabaseError(error, 'Failed to update ward');
     if (!data) throw new NotFoundError('Ward not found');
 
+    invalidateAnalyticsCache();
     await auditRepository.record(adminClient, {
       actorId: actor.id,
       action: 'ward.update',
@@ -480,6 +585,7 @@ export const adminManagementService = {
       throw new NotFoundError('Ward not found');
     }
 
+    invalidateAnalyticsCache();
     await auditRepository.record(adminClient, {
       actorId: actor.id,
       action: 'ward.delete',

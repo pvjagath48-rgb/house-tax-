@@ -51,6 +51,8 @@ export function DesktopCursor() {
     if (!enabled) return;
 
     let rafId = 0;
+    let lastMagneticEl: Element | null = null;
+    let lastMagneticCenter: { cx: number; cy: number } | null = null;
 
     const tick = () => {
       rafId = 0;
@@ -147,11 +149,19 @@ export function DesktopCursor() {
       if (event.target instanceof Element) {
         const magneticTarget = event.target.closest('a, button, [data-magnetic="true"]');
         if (magneticTarget && !magneticTarget.hasAttribute('disabled')) {
-          const bounds = magneticTarget.getBoundingClientRect();
-          const cx = bounds.left + bounds.width / 2;
-          const cy = bounds.top + bounds.height / 2;
-          nextX = event.clientX + (cx - event.clientX) * 0.16;
-          nextY = event.clientY + (cy - event.clientY) * 0.16;
+          if (magneticTarget !== lastMagneticEl || !lastMagneticCenter) {
+            const bounds = magneticTarget.getBoundingClientRect();
+            lastMagneticEl = magneticTarget;
+            lastMagneticCenter = {
+              cx: bounds.left + bounds.width / 2,
+              cy: bounds.top + bounds.height / 2,
+            };
+          }
+          nextX = event.clientX + (lastMagneticCenter.cx - event.clientX) * 0.16;
+          nextY = event.clientY + (lastMagneticCenter.cy - event.clientY) * 0.16;
+        } else {
+          lastMagneticEl = null;
+          lastMagneticCenter = null;
         }
       }
 
@@ -198,9 +208,16 @@ export function DesktopCursor() {
       }
     };
 
+    const invalidateRectCache = () => {
+      lastMagneticEl = null;
+      lastMagneticCenter = null;
+    };
+
     window.addEventListener('pointermove', handleMove, { passive: true });
     window.addEventListener('pointerdown', handleDown, { passive: true });
     window.addEventListener('pointerup', handleUp, { passive: true });
+    window.addEventListener('scroll', invalidateRectCache, { passive: true });
+    window.addEventListener('resize', invalidateRectCache, { passive: true });
     document.addEventListener('mouseleave', handleLeave);
     document.addEventListener('visibilitychange', handleVisibility);
     window.addEventListener('blur', handleLeave);
@@ -210,6 +227,8 @@ export function DesktopCursor() {
       window.removeEventListener('pointermove', handleMove);
       window.removeEventListener('pointerdown', handleDown);
       window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('scroll', invalidateRectCache);
+      window.removeEventListener('resize', invalidateRectCache);
       document.removeEventListener('mouseleave', handleLeave);
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('blur', handleLeave);
@@ -236,7 +255,7 @@ export function DesktopCursor() {
       <div
         ref={ringRef}
         aria-hidden="true"
-        className={`pointer-events-none fixed top-0 left-0 z-[var(--z-cursor)] flex items-center justify-center rounded-full border backdrop-blur-[2px] transition-[width,height,border-color,background-color,box-shadow,opacity] duration-200 ease-out ${ringClass}`}
+        className={`pointer-events-none fixed top-0 left-0 z-[var(--z-cursor)] flex items-center justify-center rounded-full border transition-[width,height,border-color,background-color,box-shadow,opacity] duration-200 ease-out ${ringClass}`}
       >
         <div
           className={`flex h-full w-full items-center justify-center rounded-full transition-transform duration-150 ${

@@ -20,21 +20,18 @@ import {
   SlidersHorizontal,
   Users,
 } from 'lucide-react';
-import { Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import type { BreadcrumbItem } from '../components/layout/Breadcrumbs';
 import type { NavItem } from '../components/layout/MobileNavigation';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { adminService } from '../services/admin.service';
+import { warmRouteChunks } from '../utils/routePrefetch';
 import { DashboardShell } from './DashboardShell';
-import {
-  LayoutPageProvider,
-  useLayoutPageContext,
-  type LayoutPageMeta,
-} from './LayoutPageContext';
+import { LayoutPageProvider, useLayoutPageContext } from './LayoutPageContext';
 import { PageContentSkeleton } from './PageContentSkeleton';
-import { pageMetaSignature } from './LayoutPageUtils';
+import { useLayoutPageBridge, useLayoutPageHost, type LayoutPageMeta } from './LayoutPageUtils';
 
 const ADMIN_NAV_ITEMS: ReadonlyArray<NavItem> = [
   {
@@ -137,44 +134,26 @@ export function AdminLayout({
   const parentLayout = useLayoutPageContext();
   const location = useLocation();
   const pageMeta: LayoutPageMeta = { breadcrumbs, headerActions, sidebarFooter };
-  const signature = pageMetaSignature(pageMeta);
-  const registeredSignature = useRef('');
-  const pageMetaRef = useRef(pageMeta);
-  pageMetaRef.current = pageMeta;
-  const [page, setPage] = useState<LayoutPageMeta>({ breadcrumbs, headerActions, sidebarFooter });
+  useLayoutPageBridge(parentLayout, location.pathname, pageMeta);
+  const { page, contextValue } = useLayoutPageHost(pageMeta);
   const { user, logout } = useAuth();
   const { notify } = useToast();
   const navigate = useNavigate();
   const [globalSearch, setGlobalSearch] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const register = (_path: string, meta: LayoutPageMeta) => {
-    setPage((current) => (pageMetaSignature(current) === pageMetaSignature(meta) ? current : meta));
-  };
-  const unregister = () =>
-    setPage((current) => ({
-      ...current,
-      breadcrumbs: undefined,
-      headerActions: undefined,
-      sidebarFooter: undefined,
-    }));
-
-  useEffect(() => {
-    if (!parentLayout) return;
-    if (registeredSignature.current !== signature) {
-      registeredSignature.current = signature;
-      parentLayout.register(location.pathname, pageMetaRef.current);
-    }
-    return () => parentLayout.unregister(location.pathname);
-  }, [location.pathname, parentLayout, signature]);
-
   const { data: overview } = useQuery({
     // Share the dashboard overview request with AdminDashboardPage instead of
     // starting a second identical request for the header badge.
     queryKey: ['admin', 'overview', { from: undefined, to: undefined }],
     queryFn: ({ signal }) => adminService.getOverview({}, signal),
-    enabled: Boolean(user && (user.role === 'admin' || user.role === 'super_admin')),
+    enabled: Boolean(!parentLayout && user && (user.role === 'admin' || user.role === 'super_admin')),
   });
+
+  useEffect(() => {
+    if (parentLayout) return;
+    return warmRouteChunks(navItems.map((item) => item.to));
+  }, [navItems, parentLayout]);
 
   if (parentLayout) return <>{children}</>;
 
@@ -318,7 +297,7 @@ export function AdminLayout({
         )
       }
     >
-      <LayoutPageProvider value={{ register, unregister }}>
+      <LayoutPageProvider value={contextValue}>
         <Suspense fallback={<PageContentSkeleton />}>
           {children ?? <Outlet />}
         </Suspense>

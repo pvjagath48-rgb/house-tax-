@@ -19,8 +19,10 @@ interface ResolvedAuthContext {
   userClient: NonNullable<Request['supabaseUserClient']>;
 }
 
+const AUTH_CACHE_TTL_MS = 60_000;
+
 const authSessionCache = new TtlCoalescedCache<ResolvedAuthContext>(
-  15_000,
+  AUTH_CACHE_TTL_MS,
   500,
   () => env.NODE_ENV === 'test' || isCustomSupabaseGateway(),
 );
@@ -32,14 +34,14 @@ function hashAccessToken(token: string): string {
 function getTokenRemainingTtlMs(token: string): number {
   try {
     const parts = token.split('.');
-    if (parts.length !== 3 || !parts[1]) return 15_000;
+    if (parts.length !== 3 || !parts[1]) return AUTH_CACHE_TTL_MS;
     const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')) as {
       exp?: unknown;
     };
-    if (typeof payload.exp !== 'number') return 15_000;
-    return Math.max(0, Math.min(15_000, payload.exp * 1000 - Date.now() - 1000));
+    if (typeof payload.exp !== 'number') return AUTH_CACHE_TTL_MS;
+    return Math.max(0, Math.min(AUTH_CACHE_TTL_MS, payload.exp * 1000 - Date.now() - 1000));
   } catch {
-    return 15_000;
+    return AUTH_CACHE_TTL_MS;
   }
 }
 

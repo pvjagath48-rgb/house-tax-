@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   AlertTriangle,
   Building2,
@@ -153,40 +153,19 @@ export function AdminAnalyticsPage() {
     queryFn: ({ signal }) => adminService.listWards(signal),
   });
 
-  const overviewQuery = useQuery({
-    queryKey: ['admin', 'analytics', 'overview', appliedFilters],
-    queryFn: ({ signal }) => adminService.getAnalyticsOverview(appliedFilters, signal),
+  const bundleQuery = useQuery({
+    queryKey: ['admin', 'analytics', 'bundle', appliedFilters],
+    queryFn: ({ signal }) =>
+      adminService.getAnalyticsBundle({ ...appliedFilters, granularity: 'monthly' }, signal),
+    placeholderData: keepPreviousData,
   });
 
-  const collectionsQuery = useQuery({
+  const collectionsOverrideQuery = useQuery({
     queryKey: ['admin', 'analytics', 'collections', appliedFilters, granularity],
     queryFn: ({ signal }) =>
       adminService.getAnalyticsCollections({ ...appliedFilters, granularity }, signal),
-  });
-
-  const wardsAnalyticsQuery = useQuery({
-    queryKey: ['admin', 'analytics', 'wards', appliedFilters],
-    queryFn: ({ signal }) => adminService.getAnalyticsWards(appliedFilters, signal),
-  });
-
-  const propertiesQuery = useQuery({
-    queryKey: ['admin', 'analytics', 'properties', appliedFilters],
-    queryFn: ({ signal }) => adminService.getAnalyticsProperties(appliedFilters, signal),
-  });
-
-  const paymentsQuery = useQuery({
-    queryKey: ['admin', 'analytics', 'payments', appliedFilters],
-    queryFn: ({ signal }) => adminService.getAnalyticsPayments(appliedFilters, signal),
-  });
-
-  const assessmentsQuery = useQuery({
-    queryKey: ['admin', 'analytics', 'assessments', appliedFilters],
-    queryFn: ({ signal }) => adminService.getAnalyticsAssessments(appliedFilters, signal),
-  });
-
-  const outstandingQuery = useQuery({
-    queryKey: ['admin', 'analytics', 'outstanding', appliedFilters],
-    queryFn: ({ signal }) => adminService.getAnalyticsOutstanding(appliedFilters, signal),
+    enabled: granularity !== 'monthly',
+    placeholderData: keepPreviousData,
   });
 
   const handleApplyFilters = () => {
@@ -244,13 +223,22 @@ export function AdminAnalyticsPage() {
     }
   };
 
-  const overview = overviewQuery.data;
-  const collections = collectionsQuery.data;
-  const wardAnalytics = wardsAnalyticsQuery.data ?? [];
-  const propAnalytics = propertiesQuery.data;
-  const paymentAnalytics = paymentsQuery.data;
-  const assessmentAnalytics = assessmentsQuery.data;
-  const outstandingAnalytics = outstandingQuery.data;
+  const overview = bundleQuery.data?.overview;
+  const collections =
+    granularity === 'monthly'
+      ? bundleQuery.data?.collections
+      : (collectionsOverrideQuery.data ?? bundleQuery.data?.collections);
+  const collectionsLoading =
+    granularity === 'monthly'
+      ? bundleQuery.isLoading
+      : !collections && collectionsOverrideQuery.isLoading;
+  const collectionsError =
+    granularity === 'monthly' ? bundleQuery.isError : collectionsOverrideQuery.isError;
+  const wardAnalytics = bundleQuery.data?.wards ?? [];
+  const propAnalytics = bundleQuery.data?.properties;
+  const paymentAnalytics = bundleQuery.data?.payments;
+  const assessmentAnalytics = bundleQuery.data?.assessments;
+  const outstandingAnalytics = bundleQuery.data?.outstanding;
 
   return (
     <AdminLayout
@@ -292,17 +280,17 @@ export function AdminAnalyticsPage() {
         />
 
         {/* 10 KPI Cards */}
-        {overviewQuery.isError ? (
+        {bundleQuery.isError ? (
           <ErrorState
             title="Unable to load analytics KPIs"
             description={
-              overviewQuery.error instanceof ApiError
-                ? overviewQuery.error.message
+              bundleQuery.error instanceof ApiError
+                ? bundleQuery.error.message
                 : 'Check your filter parameters and backend connectivity.'
             }
-            onRetry={() => void overviewQuery.refetch()}
+            onRetry={() => void bundleQuery.refetch()}
           />
-        ) : overviewQuery.isLoading ? (
+        ) : bundleQuery.isLoading ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             {Array.from({ length: 10 }).map((_, i) => (
               <PremiumCard key={i}>
@@ -418,13 +406,17 @@ export function AdminAnalyticsPage() {
             </div>
           </div>
 
-          {collectionsQuery.isLoading ? (
+          {collectionsLoading ? (
             <SkeletonLoader lines={6} />
-          ) : collectionsQuery.isError ? (
+          ) : collectionsError ? (
             <ErrorState
               title="Collection trend unavailable"
               description="Failed to load collection series."
-              onRetry={() => void collectionsQuery.refetch()}
+              onRetry={() =>
+                void (granularity === 'monthly'
+                  ? bundleQuery.refetch()
+                  : collectionsOverrideQuery.refetch())
+              }
             />
           ) : !collections || collections.series.length === 0 ? (
             <EmptyState
@@ -491,13 +483,13 @@ export function AdminAnalyticsPage() {
                 Assessed demand vs. net collected vs. outstanding balance per municipal ward
               </p>
             </div>
-            {wardsAnalyticsQuery.isLoading ? (
+            {bundleQuery.isLoading ? (
               <SkeletonLoader lines={5} />
-            ) : wardsAnalyticsQuery.isError ? (
+            ) : bundleQuery.isError ? (
               <ErrorState
                 title="Ward analytics failed"
                 description="Unable to load ward breakdown."
-                onRetry={() => void wardsAnalyticsQuery.refetch()}
+                onRetry={() => void bundleQuery.refetch()}
               />
             ) : wardAnalytics.length === 0 ? (
               <EmptyState
@@ -547,13 +539,13 @@ export function AdminAnalyticsPage() {
                 Portfolio segmentation across residential, commercial, industrial, and other types
               </p>
             </div>
-            {propertiesQuery.isLoading ? (
+            {bundleQuery.isLoading ? (
               <SkeletonLoader lines={5} />
-            ) : propertiesQuery.isError ? (
+            ) : bundleQuery.isError ? (
               <ErrorState
                 title="Property distribution failed"
                 description="Unable to load property category breakdown."
-                onRetry={() => void propertiesQuery.refetch()}
+                onRetry={() => void bundleQuery.refetch()}
               />
             ) : !propAnalytics || propAnalytics.byPropertyType.length === 0 ? (
               <EmptyState
@@ -576,13 +568,13 @@ export function AdminAnalyticsPage() {
                 Captured, pending, failed, refunded, and partially refunded transaction distribution
               </p>
             </div>
-            {paymentsQuery.isLoading ? (
+            {bundleQuery.isLoading ? (
               <SkeletonLoader lines={5} />
-            ) : paymentsQuery.isError ? (
+            ) : bundleQuery.isError ? (
               <ErrorState
                 title="Payment status chart failed"
                 description="Unable to load payment distribution."
-                onRetry={() => void paymentsQuery.refetch()}
+                onRetry={() => void bundleQuery.refetch()}
               />
             ) : !paymentAnalytics || paymentAnalytics.byStatus.length === 0 ? (
               <EmptyState
@@ -623,7 +615,7 @@ export function AdminAnalyticsPage() {
                 Approved, pending verification, and rejected property records
               </p>
             </div>
-            {propertiesQuery.isLoading ? (
+            {bundleQuery.isLoading ? (
               <SkeletonLoader lines={5} />
             ) : !propAnalytics || propAnalytics.byVerificationStatus.length === 0 ? (
               <EmptyState
@@ -687,13 +679,13 @@ export function AdminAnalyticsPage() {
               )}
             </div>
 
-            {outstandingQuery.isLoading ? (
+            {bundleQuery.isLoading ? (
               <SkeletonLoader lines={5} />
-            ) : outstandingQuery.isError ? (
+            ) : bundleQuery.isError ? (
               <ErrorState
                 title="Outstanding dues analysis failed"
                 description="Unable to load ageing metrics."
-                onRetry={() => void outstandingQuery.refetch()}
+                onRetry={() => void bundleQuery.refetch()}
               />
             ) : !outstandingAnalytics || outstandingAnalytics.assessmentsWithDuesCount === 0 ? (
               <EmptyState
@@ -756,13 +748,13 @@ export function AdminAnalyticsPage() {
               )}
             </div>
 
-            {assessmentsQuery.isLoading ? (
+            {bundleQuery.isLoading ? (
               <SkeletonLoader lines={5} />
-            ) : assessmentsQuery.isError ? (
+            ) : bundleQuery.isError ? (
               <ErrorState
                 title="Assessment analysis failed"
                 description="Unable to load assessment statistics."
-                onRetry={() => void assessmentsQuery.refetch()}
+                onRetry={() => void bundleQuery.refetch()}
               />
             ) : !assessmentAnalytics ||
               (assessmentAnalytics.trend.length === 0 &&

@@ -73,6 +73,7 @@ export function Sidebar({
             title={collapsed ? item.label : undefined}
             onClick={onNavigate}
             onMouseEnter={() => prefetchRoute(item.to)}
+            onPointerDown={() => prefetchRoute(item.to)}
             onFocus={() => prefetchRoute(item.to)}
             onTouchStart={() => prefetchRoute(item.to)}
             className={({ isActive }) =>

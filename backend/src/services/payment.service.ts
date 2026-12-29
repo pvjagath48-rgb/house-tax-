@@ -11,6 +11,7 @@ import { taxRepository } from '../repositories/tax.repository.js';
 import type { AuthenticatedUser, PaymentRecord } from '../types/domain.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import { roundMoney, toDecimal, toPaise } from '../utils/money.js';
+import { invalidateAnalyticsCache } from './analytics.service.js';
 import { communicationService } from './communication.service.js';
 import { resolvePaymentProvider, verifyRazorpayWebhookSignature } from './paymentProvider.js';
 
@@ -314,6 +315,7 @@ export const paymentService = {
     ]);
 
     if (!finalized.already_processed) {
+      invalidateAnalyticsCache();
       await Promise.all([
         communicationService.dispatchEvent({
           userId: actor.id,
@@ -443,6 +445,7 @@ export const paymentService = {
               });
 
               if (!finalized.already_processed) {
+                invalidateAnalyticsCache();
                 await Promise.all([
                   communicationService.dispatchEvent({
                     userId: payment.citizen_id,

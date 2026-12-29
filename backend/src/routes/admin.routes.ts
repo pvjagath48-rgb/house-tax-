@@ -257,6 +257,11 @@ adminRouter.patch(
 
 // Phase 11 Advanced Analytics
 adminRouter.get(
+  '/analytics/bundle',
+  validateRequest({ query: analyticsCollectionsQuerySchema }),
+  asyncHandler(analyticsController.bundle),
+);
+adminRouter.get(
   '/analytics/overview',
   validateRequest({ query: analyticsFilterQuerySchema }),
   asyncHandler(analyticsController.overview),

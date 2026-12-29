@@ -1,16 +1,5 @@
 import { createContext, useContext, type ReactNode } from 'react';
-import type { BreadcrumbItem } from '../components/layout/Breadcrumbs';
-
-export interface LayoutPageMeta {
-  breadcrumbs?: ReadonlyArray<BreadcrumbItem>;
-  headerActions?: ReactNode;
-  sidebarFooter?: ReactNode;
-}
-
-interface LayoutPageContextValue {
-  register: (path: string, meta: LayoutPageMeta) => void;
-  unregister: (path: string) => void;
-}
+import type { LayoutPageContextValue } from './LayoutPageUtils';
 
 const LayoutPageContext = createContext<LayoutPageContextValue | null>(null);
 

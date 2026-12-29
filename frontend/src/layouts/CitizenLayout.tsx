@@ -12,21 +12,18 @@ import {
   ShieldCheck,
   User,
 } from 'lucide-react';
-import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import type { BreadcrumbItem } from '../components/layout/Breadcrumbs';
 import type { NavItem } from '../components/layout/MobileNavigation';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { notificationService } from '../services/notification.service';
+import { warmRouteChunks } from '../utils/routePrefetch';
 import { DashboardShell } from './DashboardShell';
-import {
-  LayoutPageProvider,
-  useLayoutPageContext,
-  type LayoutPageMeta,
-} from './LayoutPageContext';
+import { LayoutPageProvider, useLayoutPageContext } from './LayoutPageContext';
 import { PageContentSkeleton } from './PageContentSkeleton';
-import { pageMetaSignature } from './LayoutPageUtils';
+import { useLayoutPageBridge, useLayoutPageHost, type LayoutPageMeta } from './LayoutPageUtils';
 
 const CITIZEN_NAV_ITEMS: ReadonlyArray<NavItem> = [
   {
@@ -91,42 +88,24 @@ export function CitizenLayout({
   const parentLayout = useLayoutPageContext();
   const location = useLocation();
   const pageMeta: LayoutPageMeta = { breadcrumbs, headerActions, sidebarFooter };
-  const signature = pageMetaSignature(pageMeta);
-  const registeredSignature = useRef('');
-  const pageMetaRef = useRef(pageMeta);
-  pageMetaRef.current = pageMeta;
-  const [page, setPage] = useState<LayoutPageMeta>({ breadcrumbs, headerActions, sidebarFooter });
+  useLayoutPageBridge(parentLayout, location.pathname, pageMeta);
+  const { page, contextValue } = useLayoutPageHost(pageMeta);
   const { user, logout } = useAuth();
   const { notify } = useToast();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const register = (_path: string, meta: LayoutPageMeta) => {
-    setPage((current) => (pageMetaSignature(current) === pageMetaSignature(meta) ? current : meta));
-  };
-  const unregister = () =>
-    setPage((current) => ({
-      ...current,
-      breadcrumbs: undefined,
-      headerActions: undefined,
-      sidebarFooter: undefined,
-    }));
-
-  useEffect(() => {
-    if (!parentLayout) return;
-    if (registeredSignature.current !== signature) {
-      registeredSignature.current = signature;
-      parentLayout.register(location.pathname, pageMetaRef.current);
-    }
-    return () => parentLayout.unregister(location.pathname);
-  }, [location.pathname, parentLayout, signature]);
-
   const { data: unreadCount = 0 } = useQuery({
     queryKey: ['citizen-notifications', 'badge'],
     queryFn: ({ signal }) => notificationService.unreadCount(signal),
-    enabled: Boolean(user),
+    enabled: Boolean(!parentLayout && user),
     staleTime: 30_000,
   });
+
+  useEffect(() => {
+    if (parentLayout) return;
+    return warmRouteChunks(navItems.map((item) => item.to));
+  }, [navItems, parentLayout]);
 
   if (parentLayout) return <>{children}</>;
 
@@ -222,7 +201,7 @@ export function CitizenLayout({
         )
       }
     >
-      <LayoutPageProvider value={{ register, unregister }}>
+      <LayoutPageProvider value={contextValue}>
         <Suspense fallback={<PageContentSkeleton />}>
           {children ?? <Outlet />}
         </Suspense>

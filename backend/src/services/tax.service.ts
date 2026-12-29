@@ -4,6 +4,7 @@ import { getSupabaseAdminClient } from '../config/supabase.js';
 import { auditRepository } from '../repositories/audit.repository.js';
 import { propertyRepository } from '../repositories/property.repository.js';
 import { taxRepository } from '../repositories/tax.repository.js';
+import { invalidateAnalyticsCache } from './analytics.service.js';
 import { communicationService } from './communication.service.js';
 import type {
   AuthenticatedUser,
@@ -458,6 +459,7 @@ export const taxService = {
       },
       calc.items,
     );
+    invalidateAnalyticsCache();
 
     await Promise.all([
       auditRepository.record(adminClient, {

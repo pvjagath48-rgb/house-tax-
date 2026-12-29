@@ -12,6 +12,7 @@ import type {
   VerificationStatus,
 } from '../types/domain.js';
 import { ForbiddenError, NotFoundError } from '../utils/errors.js';
+import { invalidateAnalyticsCache } from './analytics.service.js';
 import { communicationService } from './communication.service.js';
 
 function assertPropertyAccess(property: PropertyRecord, actor: AuthenticatedUser): void {
@@ -57,6 +58,7 @@ export const propertyService = {
       construction_year: input.constructionYear,
       floors: input.floors,
     });
+    invalidateAnalyticsCache();
     await communicationService.dispatchEvent({
       userId: actor.id,
       recipientEmail: actor.email,
@@ -188,7 +190,9 @@ export const propertyService = {
       patch.verified_at = null;
     }
 
-    return propertyRepository.updateById(adminClient, propertyId, patch);
+    const updated = await propertyRepository.updateById(adminClient, propertyId, patch);
+    invalidateAnalyticsCache();
+    return updated;
   },
 
   async archiveCitizenProperty(
@@ -204,6 +208,7 @@ export const propertyService = {
 
     const hasHistory = await propertyRepository.hasAssessments(adminClient, propertyId);
     await propertyRepository.updateById(adminClient, propertyId, { is_archived: true });
+    invalidateAnalyticsCache();
 
     return {
       archived: true,
@@ -277,6 +282,7 @@ export const propertyService = {
       verified_by: actor.id,
       verified_at: new Date().toISOString(),
     });
+    invalidateAnalyticsCache();
 
     await Promise.all([
       auditRepository.record(adminClient, {
@@ -323,6 +329,7 @@ export const propertyService = {
       verified_by: actor.id,
       verified_at: new Date().toISOString(),
     });
+    invalidateAnalyticsCache();
 
     await Promise.all([
       auditRepository.record(adminClient, {

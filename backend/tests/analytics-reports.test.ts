@@ -859,4 +859,30 @@ describe('Phase 11 — Advanced Analytics, Financial Accuracy, PDF/XLSX/CSV Expo
     expect(cleanup.deletedCount).toBe(1);
     expect(mock.db.report_jobs).toHaveLength(0);
   });
+
+  it('returns the full analytics bundle from GET /api/admin/analytics/bundle in one request', async () => {
+    seedComplexFinancialDataset();
+    const admin = mock.seedUser('admin', 'admin-bundle@example.com');
+
+    const [bundleRes, overviewRes] = await Promise.all([
+      request(app)
+        .get('/api/admin/analytics/bundle?granularity=monthly')
+        .set('Authorization', `Bearer ${admin.token}`),
+      request(app)
+        .get('/api/admin/analytics/overview')
+        .set('Authorization', `Bearer ${admin.token}`),
+    ]);
+
+    expect(bundleRes.status).toBe(200);
+    expect(overviewRes.status).toBe(200);
+    expect(bundleRes.body.data.overview).toEqual(overviewRes.body.data);
+    expect(bundleRes.body.data.collections.granularity).toBe('monthly');
+    expect(Array.isArray(bundleRes.body.data.wards)).toBe(true);
+    expect(bundleRes.body.data.properties.total).toBe(overviewRes.body.data.totalRegisteredProperties);
+    expect(bundleRes.body.data.payments.totalPayments).toBeGreaterThanOrEqual(1);
+    expect(bundleRes.body.data.assessments.totalAssessments).toBeGreaterThanOrEqual(1);
+    expect(bundleRes.body.data.outstanding.totalOutstanding).toBe(
+      overviewRes.body.data.outstandingTaxBalance,
+    );
+  });
 });

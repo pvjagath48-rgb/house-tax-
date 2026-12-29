@@ -105,6 +105,135 @@ function renderPage(initialRoute: string, user: UserProfile = ADMIN_USER) {
       );
     }
 
+    if (url.includes('/admin/analytics/bundle')) {
+      const hasFy = url.includes('financialYear=2026-2027');
+      return new Response(
+        JSON.stringify({
+          success: true,
+          message: 'OK',
+          data: {
+            overview: {
+              totalRegisteredProperties: 58,
+              totalVerifiedProperties: 50,
+              totalPendingProperties: 8,
+              totalRejectedProperties: 0,
+              totalAssessedTax: 200000,
+              grossPaymentCollections: 190000,
+              totalRefunds: 7000,
+              netCollections: 183000,
+              outstandingTaxBalance: 17000,
+              collectionEfficiency: 91.5,
+              totalRegisteredCitizens: 42,
+              comparisons: hasFy
+                ? {
+                    netCollections: {
+                      previousValue: 150000,
+                      changePercent: 22,
+                      label: 'vs FY 2025-2026',
+                    },
+                  }
+                : null,
+              metadata: {
+                timezone: 'Asia/Kolkata',
+                financialYearStartMonth: 4,
+                financialYearStartDay: 1,
+                effectiveFrom: null,
+                effectiveTo: null,
+                currency: 'INR',
+              },
+            },
+            collections: {
+              granularity: url.includes('granularity=daily') ? 'daily' : 'monthly',
+              timezone: 'Asia/Kolkata',
+              series: [
+                {
+                  period: '2026-04',
+                  grossCollected: 95000,
+                  refunded: 2000,
+                  netCollected: 93000,
+                  transactionCount: 12,
+                  previousPeriodNet: null,
+                },
+              ],
+              summary: {
+                totalGross: 95000,
+                totalRefunds: 2000,
+                totalNet: 93000,
+                totalTransactions: 12,
+                comparison: null,
+              },
+            },
+            wards: [
+              {
+                wardId: 'ward-1',
+                wardCode: 'WARD-01',
+                wardName: 'Central Civic',
+                zone: 'Central',
+                propertyCount: 58,
+                verifiedProperties: 50,
+                assessedAmount: 200000,
+                grossCollected: 190000,
+                refundedAmount: 7000,
+                netCollected: 183000,
+                outstandingAmount: 17000,
+                collectionEfficiency: 91.5,
+              },
+            ],
+            properties: {
+              total: 58,
+              byPropertyType: [{ propertyType: 'residential', count: 40 }],
+              byVerificationStatus: [{ status: 'approved', count: 50 }],
+              byUsageCategory: [{ usageCategory: 'self_occupied', count: 45 }],
+            },
+            payments: {
+              totalPayments: 20,
+              capturedCount: 15,
+              capturedAmount: 190000,
+              pendingCount: 2,
+              pendingAmount: 5000,
+              failedCount: 1,
+              failedAmount: 2000,
+              refundedCount: 1,
+              refundedAmount: 5000,
+              partiallyRefundedCount: 1,
+              partiallyRefundedAmount: 2000,
+              byStatus: [{ status: 'captured', count: 15, amount: 190000 }],
+              byMethod: [{ method: 'upi', count: 15, amount: 190000 }],
+            },
+            assessments: {
+              totalAssessments: 40,
+              cancelledAssessments: 2,
+              averageAssessmentAmount: 5000,
+              totalPayable: 200000,
+              totalPaid: 183000,
+              totalOutstanding: 17000,
+              byStatus: [{ status: 'paid', count: 35, amount: 175000 }],
+              trend: [{ period: '2026-04', count: 40, assessedAmount: 200000 }],
+            },
+            outstanding: {
+              totalOutstanding: 17000,
+              propertiesWithDuesCount: 6,
+              assessmentsWithDuesCount: 6,
+              ageingRules: { bucket1MaxDays: 30, bucket2MaxDays: 60, bucket3MaxDays: 90 },
+              ageingBuckets: [{ key: 'bucket_1', label: '1-30 Days', count: 6, amount: 17000 }],
+              byWard: [
+                {
+                  wardId: 'ward-1',
+                  wardCode: 'WARD-01',
+                  wardName: 'Central Civic',
+                  outstandingAmount: 17000,
+                  propertiesWithDues: 6,
+                },
+              ],
+              topDefaulters: [],
+            },
+          },
+          meta: {},
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+
     if (url.includes('/admin/analytics/overview')) {
       const hasFy = url.includes('financialYear=2026-2027');
       return new Response(

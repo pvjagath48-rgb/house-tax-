@@ -145,7 +145,7 @@ const publicStatsCache = new TtlCoalescedCache<{
 }>(15_000, 1, shouldBypassAnalyticsCache);
 
 const analyticsDatasetCache = new TtlCoalescedCache<AnalyticsDataset>(
-  10_000,
+  30_000,
   32,
   shouldBypassAnalyticsCache,
 );
@@ -260,104 +260,128 @@ export const analyticsService = {
   },
 
   async getMonthlyCollections(dateRange?: { from?: string; to?: string }) {
-    const adminClient = getSupabaseAdminClient();
-    const payments = await analyticsRepository.listVerifiedPayments(adminClient, dateRange);
+    const key = `collections:${dateRange?.from ?? ''}:${dateRange?.to ?? ''}`;
+    return dashboardCache.getOrLoad(key, async () => {
+      const adminClient = getSupabaseAdminClient();
+      const payments = await analyticsRepository.listVerifiedPayments(adminClient, dateRange);
 
-    const byMonth = new Map<string, { total: Decimal; count: number }>();
-    for (const payment of payments) {
-      const month = (payment.verified_at ?? new Date().toISOString()).slice(0, 7);
-      const current = byMonth.get(month) ?? { total: toDecimal(0), count: 0 };
-      byMonth.set(month, {
-        total: addMoney(current.total, payment.amount),
-        count: current.count + 1,
-      });
-    }
+      const byMonth = new Map<string, { total: Decimal; count: number }>();
+      for (const payment of payments) {
+        const month = (payment.verified_at ?? new Date().toISOString()).slice(0, 7);
+        const current = byMonth.get(month) ?? { total: toDecimal(0), count: 0 };
+        byMonth.set(month, {
+          total: addMoney(current.total, payment.amount),
+          count: current.count + 1,
+        });
+      }
 
-    return Array.from(byMonth.entries())
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([month, stats]) => ({
-        month,
-        totalCollected: roundMoney(stats.total),
-        transactionCount: stats.count,
-      }));
+      return Array.from(byMonth.entries())
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([month, stats]) => ({
+          month,
+          totalCollected: roundMoney(stats.total),
+          transactionCount: stats.count,
+        }));
+    }) as Promise<Array<{ month: string; totalCollected: number; transactionCount: number }>>;
   },
 
   async getPropertyDistribution(dateRange?: { from?: string; to?: string }) {
-    const adminClient = getSupabaseAdminClient();
-    const properties = await analyticsRepository.listActivePropertiesSummary(
-      adminClient,
-      dateRange,
-    );
+    const key = `property-dist:${dateRange?.from ?? ''}:${dateRange?.to ?? ''}`;
+    return dashboardCache.getOrLoad(key, async () => {
+      const adminClient = getSupabaseAdminClient();
+      const properties = await analyticsRepository.listActivePropertiesSummary(
+        adminClient,
+        dateRange,
+      );
 
-    const byType: Record<string, number> = {};
-    const byStatus: Record<string, number> = {};
+      const byType: Record<string, number> = {};
+      const byStatus: Record<string, number> = {};
 
-    for (const prop of properties) {
-      byType[prop.property_type] = (byType[prop.property_type] ?? 0) + 1;
-      byStatus[prop.verification_status] = (byStatus[prop.verification_status] ?? 0) + 1;
-    }
+      for (const prop of properties) {
+        byType[prop.property_type] = (byType[prop.property_type] ?? 0) + 1;
+        byStatus[prop.verification_status] = (byStatus[prop.verification_status] ?? 0) + 1;
+      }
 
-    return {
-      total: properties.length,
-      byPropertyType: Object.entries(byType).map(([propertyType, count]) => ({
-        propertyType,
-        count,
-      })),
-      byVerificationStatus: Object.entries(byStatus).map(([status, count]) => ({ status, count })),
-    };
+      return {
+        total: properties.length,
+        byPropertyType: Object.entries(byType).map(([propertyType, count]) => ({
+          propertyType,
+          count,
+        })),
+        byVerificationStatus: Object.entries(byStatus).map(([status, count]) => ({ status, count })),
+      };
+    }) as Promise<{
+      total: number;
+      byPropertyType: Array<{ propertyType: string; count: number }>;
+      byVerificationStatus: Array<{ status: string; count: number }>;
+    }>;
   },
 
   async getWardBreakdown(dateRange?: { from?: string; to?: string }) {
-    const adminClient = getSupabaseAdminClient();
-    const [wards, properties, assessments] = await Promise.all([
-      analyticsRepository.listWards(adminClient),
-      analyticsRepository.listActivePropertiesSummary(adminClient, dateRange),
-      analyticsRepository.listAssessmentsSummary(adminClient, dateRange),
-    ]);
+    const key = `ward-breakdown:${dateRange?.from ?? ''}:${dateRange?.to ?? ''}`;
+    return dashboardCache.getOrLoad(key, async () => {
+      const adminClient = getSupabaseAdminClient();
+      const [wards, properties, assessments] = await Promise.all([
+        analyticsRepository.listWards(adminClient),
+        analyticsRepository.listActivePropertiesSummary(adminClient, dateRange),
+        analyticsRepository.listAssessmentsSummary(adminClient, dateRange),
+      ]);
 
-    const propertyToWard = new Map(properties.map((p) => [p.id, p.ward_id]));
-    const wardStats = new Map<
-      string,
-      { propertyCount: number; assessed: Decimal; collected: Decimal; outstanding: Decimal }
-    >();
+      const propertyToWard = new Map(properties.map((p) => [p.id, p.ward_id]));
+      const wardStats = new Map<
+        string,
+        { propertyCount: number; assessed: Decimal; collected: Decimal; outstanding: Decimal }
+      >();
 
-    for (const ward of wards) {
-      wardStats.set(ward.id, {
-        propertyCount: 0,
-        assessed: toDecimal(0),
-        collected: toDecimal(0),
-        outstanding: toDecimal(0),
+      for (const ward of wards) {
+        wardStats.set(ward.id, {
+          propertyCount: 0,
+          assessed: toDecimal(0),
+          collected: toDecimal(0),
+          outstanding: toDecimal(0),
+        });
+      }
+
+      for (const prop of properties) {
+        const entry = wardStats.get(prop.ward_id);
+        if (entry) entry.propertyCount += 1;
+      }
+
+      for (const assess of assessments) {
+        const wardId = propertyToWard.get(assess.property_id);
+        if (!wardId) continue;
+        const entry = wardStats.get(wardId);
+        if (!entry) continue;
+        entry.assessed = addMoney(entry.assessed, assess.total_payable);
+        entry.collected = addMoney(entry.collected, assess.amount_paid);
+        entry.outstanding = addMoney(entry.outstanding, assess.outstanding_amount);
+      }
+
+      return wards.map((ward) => {
+        const entry = wardStats.get(ward.id)!;
+        return {
+          wardId: ward.id,
+          wardCode: ward.code,
+          wardName: ward.name,
+          zone: ward.zone,
+          propertyCount: entry.propertyCount,
+          totalAssessed: roundMoney(entry.assessed),
+          totalCollected: roundMoney(entry.collected),
+          outstandingDues: roundMoney(entry.outstanding),
+        };
       });
-    }
-
-    for (const prop of properties) {
-      const entry = wardStats.get(prop.ward_id);
-      if (entry) entry.propertyCount += 1;
-    }
-
-    for (const assess of assessments) {
-      const wardId = propertyToWard.get(assess.property_id);
-      if (!wardId) continue;
-      const entry = wardStats.get(wardId);
-      if (!entry) continue;
-      entry.assessed = addMoney(entry.assessed, assess.total_payable);
-      entry.collected = addMoney(entry.collected, assess.amount_paid);
-      entry.outstanding = addMoney(entry.outstanding, assess.outstanding_amount);
-    }
-
-    return wards.map((ward) => {
-      const entry = wardStats.get(ward.id)!;
-      return {
-        wardId: ward.id,
-        wardCode: ward.code,
-        wardName: ward.name,
-        zone: ward.zone,
-        propertyCount: entry.propertyCount,
-        totalAssessed: roundMoney(entry.assessed),
-        totalCollected: roundMoney(entry.collected),
-        outstandingDues: roundMoney(entry.outstanding),
-      };
-    });
+    }) as Promise<
+      Array<{
+        wardId: string;
+        wardCode: string;
+        wardName: string;
+        zone: string;
+        propertyCount: number;
+        totalAssessed: number;
+        totalCollected: number;
+        outstandingDues: number;
+      }>
+    >;
   },
 
   async getRecentActivity(params: {
@@ -392,13 +416,49 @@ export const analyticsService = {
 
   // --- Phase 11 Advanced Analytics Engine ---
 
-  async getAdvancedOverview(filters: AnalyticsFilterInput = {}) {
-    const window = resolveDateWindow(filters);
+  async getAnalyticsBundle(
+    filters: AnalyticsFilterInput & { granularity?: 'daily' | 'monthly' | 'yearly' } = {},
+  ) {
     const adminClient = getSupabaseAdminClient();
     const dataset = await getCachedAnalyticsDataset(adminClient, {
       wardId: filters.wardId,
       propertyType: filters.propertyType,
     });
+
+    const [overview, collections, wards, properties, payments, assessments, outstanding] =
+      await Promise.all([
+        this.getAdvancedOverview(filters, dataset),
+        this.getAdvancedCollections(filters, dataset),
+        this.getAdvancedWards(filters, dataset),
+        this.getAdvancedProperties(filters, dataset),
+        this.getAdvancedPayments(filters, dataset),
+        this.getAdvancedAssessments(filters, dataset),
+        this.getAdvancedOutstanding(filters, dataset),
+      ]);
+
+    return {
+      overview,
+      collections,
+      wards,
+      properties,
+      payments,
+      assessments,
+      outstanding,
+    };
+  },
+
+  async getAdvancedOverview(
+    filters: AnalyticsFilterInput = {},
+    preloadedDataset?: AnalyticsDataset,
+  ) {
+    const window = resolveDateWindow(filters);
+    const adminClient = getSupabaseAdminClient();
+    const dataset =
+      preloadedDataset ??
+      (await getCachedAnalyticsDataset(adminClient, {
+        wardId: filters.wardId,
+        propertyType: filters.propertyType,
+      }));
 
     const currentScope = applyScopeToDataset(dataset, filters, window);
     const currentTotalsPaise = computeFinancialTotals({
@@ -547,14 +607,17 @@ export const analyticsService = {
 
   async getAdvancedCollections(
     filters: AnalyticsFilterInput & { granularity?: 'daily' | 'monthly' | 'yearly' } = {},
+    preloadedDataset?: AnalyticsDataset,
   ) {
     const granularity = filters.granularity ?? 'monthly';
     const window = resolveDateWindow(filters);
     const adminClient = getSupabaseAdminClient();
-    const dataset = await getCachedAnalyticsDataset(adminClient, {
-      wardId: filters.wardId,
-      propertyType: filters.propertyType,
-    });
+    const dataset =
+      preloadedDataset ??
+      (await getCachedAnalyticsDataset(adminClient, {
+        wardId: filters.wardId,
+        propertyType: filters.propertyType,
+      }));
     const scope = applyScopeToDataset(dataset, filters, window);
 
     const refundsByPaymentId = new Map<string, AnalyticsDataset['refunds']>();
@@ -696,13 +759,18 @@ export const analyticsService = {
     };
   },
 
-  async getAdvancedWards(filters: AnalyticsFilterInput = {}) {
+  async getAdvancedWards(
+    filters: AnalyticsFilterInput = {},
+    preloadedDataset?: AnalyticsDataset,
+  ) {
     const window = resolveDateWindow(filters);
     const adminClient = getSupabaseAdminClient();
-    const dataset = await getCachedAnalyticsDataset(adminClient, {
-      wardId: filters.wardId,
-      propertyType: filters.propertyType,
-    });
+    const dataset =
+      preloadedDataset ??
+      (await getCachedAnalyticsDataset(adminClient, {
+        wardId: filters.wardId,
+        propertyType: filters.propertyType,
+      }));
     const scope = applyScopeToDataset(dataset, filters, window);
 
     const wards = filters.wardId
@@ -826,13 +894,18 @@ export const analyticsService = {
     });
   },
 
-  async getAdvancedProperties(filters: AnalyticsFilterInput = {}) {
+  async getAdvancedProperties(
+    filters: AnalyticsFilterInput = {},
+    preloadedDataset?: AnalyticsDataset,
+  ) {
     const window = resolveDateWindow(filters);
     const adminClient = getSupabaseAdminClient();
-    const dataset = await getCachedAnalyticsDataset(adminClient, {
-      wardId: filters.wardId,
-      propertyType: filters.propertyType,
-    });
+    const dataset =
+      preloadedDataset ??
+      (await getCachedAnalyticsDataset(adminClient, {
+        wardId: filters.wardId,
+        propertyType: filters.propertyType,
+      }));
     const scope = applyScopeToDataset(dataset, filters, window);
 
     const byType = new Map<string, number>();
@@ -862,13 +935,18 @@ export const analyticsService = {
     };
   },
 
-  async getAdvancedPayments(filters: AnalyticsFilterInput = {}) {
+  async getAdvancedPayments(
+    filters: AnalyticsFilterInput = {},
+    preloadedDataset?: AnalyticsDataset,
+  ) {
     const window = resolveDateWindow(filters);
     const adminClient = getSupabaseAdminClient();
-    const dataset = await getCachedAnalyticsDataset(adminClient, {
-      wardId: filters.wardId,
-      propertyType: filters.propertyType,
-    });
+    const dataset =
+      preloadedDataset ??
+      (await getCachedAnalyticsDataset(adminClient, {
+        wardId: filters.wardId,
+        propertyType: filters.propertyType,
+      }));
     const scope = applyScopeToDataset(dataset, filters, window);
 
     const statusStats = new Map<string, { count: number; amountPaise: number }>();
@@ -940,13 +1018,18 @@ export const analyticsService = {
     };
   },
 
-  async getAdvancedAssessments(filters: AnalyticsFilterInput = {}) {
+  async getAdvancedAssessments(
+    filters: AnalyticsFilterInput = {},
+    preloadedDataset?: AnalyticsDataset,
+  ) {
     const window = resolveDateWindow(filters);
     const adminClient = getSupabaseAdminClient();
-    const dataset = await getCachedAnalyticsDataset(adminClient, {
-      wardId: filters.wardId,
-      propertyType: filters.propertyType,
-    });
+    const dataset =
+      preloadedDataset ??
+      (await getCachedAnalyticsDataset(adminClient, {
+        wardId: filters.wardId,
+        propertyType: filters.propertyType,
+      }));
     const scope = applyScopeToDataset(dataset, filters, window);
 
     const balances = computeAssessmentBalances(
@@ -1007,13 +1090,18 @@ export const analyticsService = {
     };
   },
 
-  async getAdvancedOutstanding(filters: AnalyticsFilterInput = {}) {
+  async getAdvancedOutstanding(
+    filters: AnalyticsFilterInput = {},
+    preloadedDataset?: AnalyticsDataset,
+  ) {
     const window = resolveDateWindow(filters);
     const adminClient = getSupabaseAdminClient();
-    const dataset = await getCachedAnalyticsDataset(adminClient, {
-      wardId: filters.wardId,
-      propertyType: filters.propertyType,
-    });
+    const dataset =
+      preloadedDataset ??
+      (await getCachedAnalyticsDataset(adminClient, {
+        wardId: filters.wardId,
+        propertyType: filters.propertyType,
+      }));
     const scope = applyScopeToDataset(dataset, filters, window);
 
     const balances = computeAssessmentBalances(

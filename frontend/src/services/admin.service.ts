@@ -90,6 +90,22 @@ export interface AssessmentPreviewResponse {
 
 export const adminService = {
   // Phase 11 Advanced Analytics
+  async getAnalyticsBundle(
+    params: AnalyticsFilterParams & { granularity?: 'daily' | 'monthly' | 'yearly' } = {},
+    signal?: AbortSignal,
+  ) {
+    const res = await apiRequest<{
+      overview: AnalyticsOverview;
+      collections: CollectionTrendResponse;
+      wards: AdvancedWardAnalytics[];
+      properties: AdvancedPropertyDistribution;
+      payments: PaymentStatusAnalytics;
+      assessments: AssessmentAnalytics;
+      outstanding: OutstandingAnalytics;
+    }>(`/admin/analytics/bundle${toQuery({ ...params })}`, { signal });
+    return res.data;
+  },
+
   async getAnalyticsOverview(params: AnalyticsFilterParams = {}, signal?: AbortSignal) {
     const res = await apiRequest<AnalyticsOverview>(
       `/admin/analytics/overview${toQuery({ ...params })}`,

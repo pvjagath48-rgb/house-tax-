@@ -43,6 +43,7 @@ import { Input } from '../../components/ui/Input';
 import { AdminLayout } from '../../layouts/AdminLayout';
 import { adminService } from '../../services/admin.service';
 import { formatCurrency, formatInteger } from '../../utils/formatters';
+import { prefetchRoute } from '../../utils/routePrefetch';
 
 const STATUS_COLORS: Record<string, string> = {
   approved: '#00D68F',
@@ -75,8 +76,11 @@ export function AdminDashboardPage() {
   });
 
   const wardsQuery = useQuery({
-    queryKey: ['admin', 'ward-breakdown', dateFilter],
-    queryFn: ({ signal }) => adminService.getWardBreakdown(dateFilter, signal),
+    queryKey: fromDate || toDate ? ['admin', 'ward-breakdown', dateFilter] : ['admin', 'wards'],
+    queryFn: ({ signal }) =>
+      fromDate || toDate
+        ? adminService.getWardBreakdown(dateFilter, signal)
+        : adminService.listWards(signal),
   });
 
   const paymentsQuery = useQuery({
@@ -207,6 +211,9 @@ export function AdminDashboardPage() {
                 <Link
                   key={item.label}
                   to={item.to}
+                  onMouseEnter={() => prefetchRoute(item.to)}
+                  onPointerDown={() => prefetchRoute(item.to)}
+                  onFocus={() => prefetchRoute(item.to)}
                   className="theme-dashboard-tile group rounded-[var(--radius-md)] border border-[var(--color-border)] px-3.5 py-2.5 transition-colors hover:border-[var(--color-lime)]/45"
                 >
                   <div className="flex items-center justify-between text-[10px] tracking-[0.14em] text-[var(--color-text-muted)] uppercase">

@@ -19,6 +19,18 @@ function extractAnalyticsFilters(req: Request): AnalyticsFilterInput {
 }
 
 export const analyticsController = {
+  async bundle(req: Request, res: Response): Promise<void> {
+    const filters = extractAnalyticsFilters(req);
+    const granularity = req.query.granularity
+      ? (String(req.query.granularity) as 'daily' | 'monthly' | 'yearly')
+      : 'monthly';
+    const data = await analyticsService.getAnalyticsBundle({ ...filters, granularity });
+    sendSuccess(res, {
+      message: 'Advanced analytics bundle retrieved',
+      data,
+    });
+  },
+
   async overview(req: Request, res: Response): Promise<void> {
     const filters = extractAnalyticsFilters(req);
     const data = await analyticsService.getAdvancedOverview(filters);
