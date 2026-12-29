@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Eye } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -33,6 +33,7 @@ export function AdminCitizensPage() {
         { page, limit: PAGE_LIMIT, search, wardId, isActive: accountStatus },
         signal,
       ),
+    placeholderData: keepPreviousData,
   });
 
   const columns: DataTableColumn<UserProfile>[] = [

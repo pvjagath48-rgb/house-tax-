@@ -6,6 +6,8 @@ import { LoadingSpinner } from './components/feedback/LoadingSpinner';
 import { ToastProvider } from './components/feedback/Toast';
 import { AuthProvider } from './context/AuthContext';
 import { ReducedMotionProvider } from './context/ReducedMotionContext';
+import { AdminLayout } from './layouts/AdminLayout';
+import { CitizenLayout } from './layouts/CitizenLayout';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
 import { LandingPage } from './pages/LandingPage';
@@ -260,321 +262,61 @@ export function App() {
 
                   {/* Protected Citizen Portal Routes */}
                   <Route
-                    path="/dashboard"
                     element={
                       <ProtectedRoute>
-                        <CitizenDashboardPage />
+                        <CitizenLayout />
                       </ProtectedRoute>
                     }
-                  />
-                  <Route
-                    path="/properties"
-                    element={
-                      <ProtectedRoute>
-                        <PropertiesListPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/properties/register"
-                    element={
-                      <ProtectedRoute>
-                        <RegisterPropertyPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/properties/:id"
-                    element={
-                      <ProtectedRoute>
-                        <PropertyDetailsPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/assessments"
-                    element={
-                      <ProtectedRoute>
-                        <AssessmentsListPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/assessments/:id"
-                    element={
-                      <ProtectedRoute>
-                        <AssessmentDetailPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/payments"
-                    element={
-                      <ProtectedRoute>
-                        <PaymentsPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/payments/history"
-                    element={
-                      <ProtectedRoute>
-                        <PaymentHistoryPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/receipts"
-                    element={
-                      <ProtectedRoute>
-                        <ReceiptsListPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/receipts/:id"
-                    element={
-                      <ProtectedRoute>
-                        <ReceiptDetailPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/notifications"
-                    element={
-                      <ProtectedRoute>
-                        <NotificationsPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/profile"
-                    element={
-                      <ProtectedRoute>
-                        <ProfilePage />
-                      </ProtectedRoute>
-                    }
-                  />
+                  >
+                    <Route path="/dashboard" element={<CitizenDashboardPage />} />
+                    <Route path="/properties" element={<PropertiesListPage />} />
+                    <Route path="/properties/register" element={<RegisterPropertyPage />} />
+                    <Route path="/properties/:id" element={<PropertyDetailsPage />} />
+                    <Route path="/assessments" element={<AssessmentsListPage />} />
+                    <Route path="/assessments/:id" element={<AssessmentDetailPage />} />
+                    <Route path="/payments" element={<PaymentsPage />} />
+                    <Route path="/payments/history" element={<PaymentHistoryPage />} />
+                    <Route path="/receipts" element={<ReceiptsListPage />} />
+                    <Route path="/receipts/:id" element={<ReceiptDetailPage />} />
+                    <Route path="/notifications" element={<NotificationsPage />} />
+                    <Route path="/profile" element={<ProfilePage />} />
+                  </Route>
 
                   {/* Protected Admin Console Routes */}
                   <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
                   <Route
-                    path="/admin/dashboard"
                     element={
                       <ProtectedRoute
                         allowedRoles={ADMIN_ROLES}
                         redirectTo="/admin/login"
                         unauthorizedTo="/unauthorized"
                       >
-                        <AdminDashboardPage />
+                        <AdminLayout />
                       </ProtectedRoute>
                     }
-                  />
-                  <Route
-                    path="/admin/analytics"
-                    element={
-                      <ProtectedRoute
-                        allowedRoles={ADMIN_ROLES}
-                        redirectTo="/admin/login"
-                        unauthorizedTo="/unauthorized"
-                      >
-                        <AdminAnalyticsPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/admin/citizens"
-                    element={
-                      <ProtectedRoute
-                        allowedRoles={ADMIN_ROLES}
-                        redirectTo="/admin/login"
-                        unauthorizedTo="/unauthorized"
-                      >
-                        <AdminCitizensPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/admin/citizens/:id"
-                    element={
-                      <ProtectedRoute
-                        allowedRoles={ADMIN_ROLES}
-                        redirectTo="/admin/login"
-                        unauthorizedTo="/unauthorized"
-                      >
-                        <AdminCitizenDetailPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/admin/properties"
-                    element={
-                      <ProtectedRoute
-                        allowedRoles={ADMIN_ROLES}
-                        redirectTo="/admin/login"
-                        unauthorizedTo="/unauthorized"
-                      >
-                        <AdminPropertiesPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/admin/properties/:id"
-                    element={
-                      <ProtectedRoute
-                        allowedRoles={ADMIN_ROLES}
-                        redirectTo="/admin/login"
-                        unauthorizedTo="/unauthorized"
-                      >
-                        <AdminPropertyDetailPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/admin/verification"
-                    element={
-                      <ProtectedRoute
-                        allowedRoles={ADMIN_ROLES}
-                        redirectTo="/admin/login"
-                        unauthorizedTo="/unauthorized"
-                      >
-                        <AdminVerificationPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/admin/tax-rules"
-                    element={
-                      <ProtectedRoute
-                        allowedRoles={ADMIN_ROLES}
-                        redirectTo="/admin/login"
-                        unauthorizedTo="/unauthorized"
-                      >
-                        <AdminTaxRulesPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/admin/assessments"
-                    element={
-                      <ProtectedRoute
-                        allowedRoles={ADMIN_ROLES}
-                        redirectTo="/admin/login"
-                        unauthorizedTo="/unauthorized"
-                      >
-                        <AdminAssessmentsPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/admin/payments"
-                    element={
-                      <ProtectedRoute
-                        allowedRoles={ADMIN_ROLES}
-                        redirectTo="/admin/login"
-                        unauthorizedTo="/unauthorized"
-                      >
-                        <AdminPaymentsPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/admin/defaulters"
-                    element={
-                      <ProtectedRoute
-                        allowedRoles={ADMIN_ROLES}
-                        redirectTo="/admin/login"
-                        unauthorizedTo="/unauthorized"
-                      >
-                        <AdminDefaultersPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/admin/wards"
-                    element={
-                      <ProtectedRoute
-                        allowedRoles={ADMIN_ROLES}
-                        redirectTo="/admin/login"
-                        unauthorizedTo="/unauthorized"
-                      >
-                        <AdminWardsPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/admin/reports"
-                    element={
-                      <ProtectedRoute
-                        allowedRoles={ADMIN_ROLES}
-                        redirectTo="/admin/login"
-                        unauthorizedTo="/unauthorized"
-                      >
-                        <AdminReportsPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/admin/notifications"
-                    element={
-                      <ProtectedRoute
-                        allowedRoles={ADMIN_ROLES}
-                        redirectTo="/admin/login"
-                        unauthorizedTo="/unauthorized"
-                      >
-                        <AdminNotificationsPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/admin/communications"
-                    element={
-                      <ProtectedRoute
-                        allowedRoles={ADMIN_ROLES}
-                        redirectTo="/admin/login"
-                        unauthorizedTo="/unauthorized"
-                      >
-                        <AdminCommunicationsPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/admin/notification-templates"
-                    element={
-                      <ProtectedRoute
-                        allowedRoles={ADMIN_ROLES}
-                        redirectTo="/admin/login"
-                        unauthorizedTo="/unauthorized"
-                      >
-                        <AdminNotificationTemplatesPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/admin/activity-logs"
-                    element={
-                      <ProtectedRoute
-                        allowedRoles={ADMIN_ROLES}
-                        redirectTo="/admin/login"
-                        unauthorizedTo="/unauthorized"
-                      >
-                        <AdminActivityLogsPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/admin/settings"
-                    element={
-                      <ProtectedRoute
-                        allowedRoles={ADMIN_ROLES}
-                        redirectTo="/admin/login"
-                        unauthorizedTo="/unauthorized"
-                      >
-                        <AdminSettingsPage />
-                      </ProtectedRoute>
-                    }
-                  />
-
+                  >
+                    <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+                    <Route path="/admin/analytics" element={<AdminAnalyticsPage />} />
+                    <Route path="/admin/citizens" element={<AdminCitizensPage />} />
+                    <Route path="/admin/citizens/:id" element={<AdminCitizenDetailPage />} />
+                    <Route path="/admin/properties" element={<AdminPropertiesPage />} />
+                    <Route path="/admin/properties/:id" element={<AdminPropertyDetailPage />} />
+                    <Route path="/admin/verification" element={<AdminVerificationPage />} />
+                    <Route path="/admin/tax-rules" element={<AdminTaxRulesPage />} />
+                    <Route path="/admin/assessments" element={<AdminAssessmentsPage />} />
+                    <Route path="/admin/payments" element={<AdminPaymentsPage />} />
+                    <Route path="/admin/defaulters" element={<AdminDefaultersPage />} />
+                    <Route path="/admin/wards" element={<AdminWardsPage />} />
+                    <Route path="/admin/reports" element={<AdminReportsPage />} />
+                    <Route path="/admin/notifications" element={<AdminNotificationsPage />} />
+                    <Route path="/admin/communications" element={<AdminCommunicationsPage />} />
+                    <Route
+                      path="/admin/notification-templates"
+                      element={<AdminNotificationTemplatesPage />}
+                    />
+                    <Route path="/admin/activity-logs" element={<AdminActivityLogsPage />} />
+                    <Route path="/admin/settings" element={<AdminSettingsPage />} />
+                  </Route>
                   <Route path="*" element={<NotFoundPage />} />
                 </Routes>
               </Suspense>

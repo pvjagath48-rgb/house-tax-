@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, Mail, RefreshCw, Send } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -66,6 +66,7 @@ export function AdminCommunicationsPage() {
         { page, limit: PAGE_LIMIT, search, category, status, from, to },
         signal,
       ),
+    placeholderData: keepPreviousData,
   });
 
   const retryMutation = useMutation({

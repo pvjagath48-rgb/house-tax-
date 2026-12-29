@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { BellRing } from 'lucide-react';
 import { useState } from 'react';
 import { ErrorState } from '../../components/feedback/EmptyState';
@@ -51,6 +51,7 @@ export function AdminDefaultersPage() {
         },
         signal,
       ),
+    placeholderData: keepPreviousData,
   });
 
   const remindMutation = useMutation({

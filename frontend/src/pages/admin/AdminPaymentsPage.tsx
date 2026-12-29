@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Eye } from 'lucide-react';
 import { useState } from 'react';
 import { ErrorState } from '../../components/feedback/EmptyState';
@@ -35,6 +35,7 @@ export function AdminPaymentsPage() {
         { page, limit: PAGE_LIMIT, search, status, provider, from, to },
         signal,
     ),
+    placeholderData: keepPreviousData,
   });
   const verify = useMutation({ mutationFn: (id: string) => adminService.verifyUpiPayment(id), onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['admin', 'payments'] }); setSelected(null); } });
   const reject = useMutation({ mutationFn: ({ id, reason }: { id: string; reason: string }) => adminService.rejectUpiPayment(id, reason), onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['admin', 'payments'] }); setSelected(null); } });

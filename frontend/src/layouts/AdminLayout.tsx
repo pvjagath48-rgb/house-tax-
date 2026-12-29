@@ -20,14 +20,21 @@ import {
   SlidersHorizontal,
   Users,
 } from 'lucide-react';
-import { useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import type { BreadcrumbItem } from '../components/layout/Breadcrumbs';
 import type { NavItem } from '../components/layout/MobileNavigation';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { adminService } from '../services/admin.service';
 import { DashboardShell } from './DashboardShell';
+import {
+  LayoutPageProvider,
+  useLayoutPageContext,
+  type LayoutPageMeta,
+} from './LayoutPageContext';
+import { PageContentSkeleton } from './PageContentSkeleton';
+import { pageMetaSignature } from './LayoutPageUtils';
 
 const ADMIN_NAV_ITEMS: ReadonlyArray<NavItem> = [
   {
@@ -117,7 +124,7 @@ export interface AdminLayoutProps {
   breadcrumbs?: ReadonlyArray<BreadcrumbItem>;
   headerActions?: ReactNode;
   sidebarFooter?: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
 }
 
 export function AdminLayout({
@@ -127,19 +134,49 @@ export function AdminLayout({
   sidebarFooter,
   children,
 }: AdminLayoutProps) {
+  const parentLayout = useLayoutPageContext();
+  const location = useLocation();
+  const pageMeta: LayoutPageMeta = { breadcrumbs, headerActions, sidebarFooter };
+  const signature = pageMetaSignature(pageMeta);
+  const registeredSignature = useRef('');
+  const pageMetaRef = useRef(pageMeta);
+  pageMetaRef.current = pageMeta;
+  const [page, setPage] = useState<LayoutPageMeta>({ breadcrumbs, headerActions, sidebarFooter });
   const { user, logout } = useAuth();
   const { notify } = useToast();
   const navigate = useNavigate();
   const [globalSearch, setGlobalSearch] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
 
+  const register = (_path: string, meta: LayoutPageMeta) => {
+    setPage((current) => (pageMetaSignature(current) === pageMetaSignature(meta) ? current : meta));
+  };
+  const unregister = () =>
+    setPage((current) => ({
+      ...current,
+      breadcrumbs: undefined,
+      headerActions: undefined,
+      sidebarFooter: undefined,
+    }));
+
+  useEffect(() => {
+    if (!parentLayout) return;
+    if (registeredSignature.current !== signature) {
+      registeredSignature.current = signature;
+      parentLayout.register(location.pathname, pageMetaRef.current);
+    }
+    return () => parentLayout.unregister(location.pathname);
+  }, [location.pathname, parentLayout, signature]);
+
   const { data: overview } = useQuery({
     // Share the dashboard overview request with AdminDashboardPage instead of
     // starting a second identical request for the header badge.
-    queryKey: ['admin', 'overview', {}],
+    queryKey: ['admin', 'overview', { from: undefined, to: undefined }],
     queryFn: ({ signal }) => adminService.getOverview({}, signal),
     enabled: Boolean(user && (user.role === 'admin' || user.role === 'super_admin')),
   });
+
+  if (parentLayout) return <>{children}</>;
 
   const pendingApprovals = overview?.pendingPropertyApprovals ?? 0;
 
@@ -179,11 +216,11 @@ export function AdminLayout({
     <DashboardShell
       roleLabel="Municipal Admin"
       navItems={navItems}
-      breadcrumbs={breadcrumbs}
+      breadcrumbs={page.breadcrumbs}
       collapsible
       headerActions={
         <div className="flex items-center gap-2.5">
-          {headerActions}
+            {page.headerActions}
 
           <form onSubmit={handleSearch} className="relative hidden md:block">
             <Search
@@ -269,7 +306,7 @@ export function AdminLayout({
         </div>
       }
       sidebarFooter={
-        sidebarFooter ?? (
+        page.sidebarFooter ?? (
           <button
             type="button"
             onClick={() => void handleLogout()}
@@ -281,7 +318,11 @@ export function AdminLayout({
         )
       }
     >
-      {children}
+      <LayoutPageProvider value={{ register, unregister }}>
+        <Suspense fallback={<PageContentSkeleton />}>
+          {children ?? <Outlet />}
+        </Suspense>
+      </LayoutPageProvider>
     </DashboardShell>
   );
 }

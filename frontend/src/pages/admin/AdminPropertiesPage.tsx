@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Eye } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -45,6 +45,7 @@ export function AdminPropertiesPage() {
         },
         signal,
       ),
+    placeholderData: keepPreviousData,
   });
 
   const wardNameById = new Map(

@@ -7,7 +7,9 @@ const routeLoaders: Record<string, RouteLoader> = {
   '/dashboard': () => import('../pages/portal/CitizenDashboardPage'),
   '/properties': () => import('../pages/portal/PropertiesListPage'),
   '/properties/register': () => import('../pages/portal/RegisterPropertyPage'),
+  '/properties/:id': () => import('../pages/portal/PropertyDetailsPage'),
   '/assessments': () => import('../pages/portal/AssessmentsListPage'),
+  '/assessments/:id': () => import('../pages/portal/AssessmentDetailPage'),
   '/payments': () => import('../pages/portal/PaymentsPage'),
   '/payments/history': () => import('../pages/portal/PaymentHistoryPage'),
   '/receipts': () => import('../pages/portal/ReceiptsListPage'),
@@ -16,7 +18,9 @@ const routeLoaders: Record<string, RouteLoader> = {
   '/admin/dashboard': () => import('../pages/admin/AdminDashboardPage'),
   '/admin/analytics': () => import('../pages/admin/AdminAnalyticsPage'),
   '/admin/citizens': () => import('../pages/admin/AdminCitizensPage'),
+  '/admin/citizens/:id': () => import('../pages/admin/AdminCitizenDetailPage'),
   '/admin/properties': () => import('../pages/admin/AdminPropertiesPage'),
+  '/admin/properties/:id': () => import('../pages/admin/AdminPropertyDetailPage'),
   '/admin/verification': () => import('../pages/admin/AdminVerificationPage'),
   '/admin/tax-rules': () => import('../pages/admin/AdminTaxRulesPage'),
   '/admin/assessments': () => import('../pages/admin/AdminAssessmentsPage'),
@@ -35,7 +39,12 @@ const prefetchedRoutes = new Set<string>();
 
 export function prefetchRoute(path: string): void {
   const pathname = path.split('?')[0] ?? path;
-  const loader = routeLoaders[pathname];
+  const loader =
+    routeLoaders[pathname] ??
+    (pathname.startsWith('/properties/') ? routeLoaders['/properties/:id'] : undefined) ??
+    (pathname.startsWith('/assessments/') ? routeLoaders['/assessments/:id'] : undefined) ??
+    (pathname.startsWith('/admin/citizens/') ? routeLoaders['/admin/citizens/:id'] : undefined) ??
+    (pathname.startsWith('/admin/properties/') ? routeLoaders['/admin/properties/:id'] : undefined);
   if (!loader || prefetchedRoutes.has(pathname)) return;
 
   prefetchedRoutes.add(pathname);

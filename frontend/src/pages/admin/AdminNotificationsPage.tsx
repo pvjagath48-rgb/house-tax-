@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, Send } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -57,6 +57,7 @@ export function AdminNotificationsPage() {
     queryKey: ['admin', 'notifications', { page, typeFilter }],
     queryFn: ({ signal }) =>
       adminService.listNotifications({ page, limit: 15, type: typeFilter || undefined }, signal),
+    placeholderData: keepPreviousData,
   });
 
   const {

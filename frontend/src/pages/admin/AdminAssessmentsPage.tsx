@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Calculator, Eye, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Alert } from '../../components/feedback/Alert';
@@ -54,6 +54,7 @@ export function AdminAssessmentsPage() {
         },
         signal,
       ),
+    placeholderData: keepPreviousData,
   });
 
   const approvedPropsQuery = useQuery({

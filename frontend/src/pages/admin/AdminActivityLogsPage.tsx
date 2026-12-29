@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ErrorState } from '../../components/feedback/EmptyState';
 import { DataTable, type DataTableColumn } from '../../components/ui/DataTable';
@@ -23,6 +23,7 @@ export function AdminActivityLogsPage() {
     queryKey: ['admin', 'activity-logs', { page, search, action, from, to }],
     queryFn: ({ signal }) =>
       adminService.getActivityLogs({ page, limit: PAGE_LIMIT, search, action, from, to }, signal),
+    placeholderData: keepPreviousData,
   });
 
   const columns: DataTableColumn<AdminActivityLog>[] = [

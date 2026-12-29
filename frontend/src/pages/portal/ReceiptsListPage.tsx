@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Download, Eye, Receipt as ReceiptIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -22,6 +22,7 @@ export function ReceiptsListPage() {
   const receiptsQuery = useQuery({
     queryKey: ['citizen-receipts', page],
     queryFn: ({ signal }) => receiptService.list(page, 15, signal),
+    placeholderData: keepPreviousData,
   });
 
   const handleDownload = async (receipt: Receipt) => {

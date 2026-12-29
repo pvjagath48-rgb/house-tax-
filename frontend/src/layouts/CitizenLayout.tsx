@@ -12,14 +12,21 @@ import {
   ShieldCheck,
   User,
 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import type { BreadcrumbItem } from '../components/layout/Breadcrumbs';
 import type { NavItem } from '../components/layout/MobileNavigation';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { notificationService } from '../services/notification.service';
 import { DashboardShell } from './DashboardShell';
+import {
+  LayoutPageProvider,
+  useLayoutPageContext,
+  type LayoutPageMeta,
+} from './LayoutPageContext';
+import { PageContentSkeleton } from './PageContentSkeleton';
+import { pageMetaSignature } from './LayoutPageUtils';
 
 const CITIZEN_NAV_ITEMS: ReadonlyArray<NavItem> = [
   {
@@ -71,7 +78,7 @@ export interface CitizenLayoutProps {
   breadcrumbs?: ReadonlyArray<BreadcrumbItem>;
   headerActions?: ReactNode;
   sidebarFooter?: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
 }
 
 export function CitizenLayout({
@@ -81,10 +88,38 @@ export function CitizenLayout({
   sidebarFooter,
   children,
 }: CitizenLayoutProps) {
+  const parentLayout = useLayoutPageContext();
+  const location = useLocation();
+  const pageMeta: LayoutPageMeta = { breadcrumbs, headerActions, sidebarFooter };
+  const signature = pageMetaSignature(pageMeta);
+  const registeredSignature = useRef('');
+  const pageMetaRef = useRef(pageMeta);
+  pageMetaRef.current = pageMeta;
+  const [page, setPage] = useState<LayoutPageMeta>({ breadcrumbs, headerActions, sidebarFooter });
   const { user, logout } = useAuth();
   const { notify } = useToast();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  const register = (_path: string, meta: LayoutPageMeta) => {
+    setPage((current) => (pageMetaSignature(current) === pageMetaSignature(meta) ? current : meta));
+  };
+  const unregister = () =>
+    setPage((current) => ({
+      ...current,
+      breadcrumbs: undefined,
+      headerActions: undefined,
+      sidebarFooter: undefined,
+    }));
+
+  useEffect(() => {
+    if (!parentLayout) return;
+    if (registeredSignature.current !== signature) {
+      registeredSignature.current = signature;
+      parentLayout.register(location.pathname, pageMetaRef.current);
+    }
+    return () => parentLayout.unregister(location.pathname);
+  }, [location.pathname, parentLayout, signature]);
 
   const { data: unreadCount = 0 } = useQuery({
     queryKey: ['citizen-notifications', 'badge'],
@@ -92,6 +127,8 @@ export function CitizenLayout({
     enabled: Boolean(user),
     staleTime: 30_000,
   });
+
+  if (parentLayout) return <>{children}</>;
 
   const handleLogout = async () => {
     setMenuOpen(false);
@@ -111,10 +148,10 @@ export function CitizenLayout({
     <DashboardShell
       roleLabel="Citizen Portal"
       navItems={navItems}
-      breadcrumbs={breadcrumbs}
+      breadcrumbs={page.breadcrumbs}
       headerActions={
         <div className="flex items-center gap-2.5">
-          {headerActions}
+          {page.headerActions}
           <Link
             to="/notifications"
             aria-label={`Notifications (${unreadCount} unread)`}
@@ -173,7 +210,7 @@ export function CitizenLayout({
         </div>
       }
       sidebarFooter={
-        sidebarFooter ?? (
+        page.sidebarFooter ?? (
           <button
             type="button"
             onClick={() => void handleLogout()}
@@ -185,7 +222,11 @@ export function CitizenLayout({
         )
       }
     >
-      {children}
+      <LayoutPageProvider value={{ register, unregister }}>
+        <Suspense fallback={<PageContentSkeleton />}>
+          {children ?? <Outlet />}
+        </Suspense>
+      </LayoutPageProvider>
     </DashboardShell>
   );
 }

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, CheckCheck, Save, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -46,6 +46,7 @@ export function NotificationsPage() {
         category,
         unreadOnly: filter === 'unread',
       }),
+    placeholderData: keepPreviousData,
   });
 
   const preferencesQuery = useQuery({
