@@ -109,7 +109,7 @@ export function AuthLayout({
             </Link>
           </div>
 
-          <div className="relative overflow-hidden rounded-[var(--radius-xl)] border border-white/15 bg-[#0b100e]/80 p-6 shadow-[0_32px_80px_rgba(0,0,0,0.65)] backdrop-blur-2xl sm:p-8">
+          <div className="relative overflow-hidden rounded-[var(--radius-xl)] border border-white/15 bg-[#0b100e]/92 p-6 shadow-[0_32px_80px_rgba(0,0,0,0.65)] backdrop-blur-md sm:p-8">
             <div
               aria-hidden="true"
               className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[var(--color-lime)] to-transparent opacity-80"

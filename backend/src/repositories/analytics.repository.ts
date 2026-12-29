@@ -9,6 +9,26 @@ import type {
 } from '../types/domain.js';
 import { mapDatabaseError } from '../utils/databaseError.js';
 
+const ANALYTICS_PAGE_SIZE = 1_000;
+
+async function loadAllPages<T>(
+  loadPage: (from: number, to: number) => Promise<{ data: T[] | null; error: unknown }>,
+  fallbackMessage: string,
+): Promise<T[]> {
+  const rows: T[] = [];
+  let from = 0;
+
+  while (true) {
+    const { data, error } = await loadPage(from, from + ANALYTICS_PAGE_SIZE - 1);
+    if (error) throw mapDatabaseError(error, fallbackMessage);
+
+    const page = data ?? [];
+    rows.push(...page);
+    if (page.length < ANALYTICS_PAGE_SIZE) return rows;
+    from += ANALYTICS_PAGE_SIZE;
+  }
+}
+
 export interface AnalyticsDataset {
   wards: WardRecord[];
   citizens: Array<
@@ -103,17 +123,12 @@ export const analyticsRepository = {
     if (dateRange?.from) query = query.gte('created_at', `${dateRange.from}T00:00:00.000Z`);
     if (dateRange?.to) query = query.lte('created_at', `${dateRange.to}T23:59:59.999Z`);
 
-    const { data, error } =
-      await query.returns<
-        Array<
-          Pick<
-            PropertyRecord,
-            'id' | 'ward_id' | 'property_type' | 'verification_status' | 'created_at'
-          >
-        >
-      >();
-    if (error) throw mapDatabaseError(error, 'Failed to load property summaries');
-    return data ?? [];
+    return loadAllPages(
+      async (from, to) => query.range(from, to).returns<
+        Array<Pick<PropertyRecord, 'id' | 'ward_id' | 'property_type' | 'verification_status' | 'created_at'>>
+      >(),
+      'Failed to load property summaries',
+    );
   },
 
   async listAssessmentsSummary(
@@ -141,8 +156,8 @@ export const analyticsRepository = {
     if (dateRange?.from) query = query.gte('created_at', `${dateRange.from}T00:00:00.000Z`);
     if (dateRange?.to) query = query.lte('created_at', `${dateRange.to}T23:59:59.999Z`);
 
-    const { data, error } =
-      await query.returns<
+    return loadAllPages(
+      async (from, to) => query.range(from, to).returns<
         Array<
           Pick<
             TaxAssessmentRecord,
@@ -155,9 +170,9 @@ export const analyticsRepository = {
             | 'created_at'
           >
         >
-      >();
-    if (error) throw mapDatabaseError(error, 'Failed to load assessment summaries');
-    return data ?? [];
+      >(),
+      'Failed to load assessment summaries',
+    );
   },
 
   async listVerifiedPayments(
@@ -172,22 +187,26 @@ export const analyticsRepository = {
     if (dateRange?.from) query = query.gte('verified_at', `${dateRange.from}T00:00:00.000Z`);
     if (dateRange?.to) query = query.lte('verified_at', `${dateRange.to}T23:59:59.999Z`);
 
-    const { data, error } =
-      await query.returns<
-        Array<Pick<PaymentRecord, 'id' | 'amount' | 'verified_at' | 'is_simulated'>>
-      >();
-    if (error) throw mapDatabaseError(error, 'Failed to load verified payments');
-    return data ?? [];
+    return loadAllPages(
+      async (from, to) =>
+        query
+          .range(from, to)
+          .returns<Array<Pick<PaymentRecord, 'id' | 'amount' | 'verified_at' | 'is_simulated'>>>(),
+      'Failed to load verified payments',
+    );
   },
 
   async listWards(client: SupabaseClient): Promise<WardRecord[]> {
-    const { data, error } = await client
-      .from('wards')
-      .select('*')
-      .order('code', { ascending: true })
-      .returns<WardRecord[]>();
-    if (error) throw mapDatabaseError(error, 'Failed to load wards');
-    return data ?? [];
+    return loadAllPages(
+      async (from, to) =>
+        client
+          .from('wards')
+          .select('*')
+          .order('code', { ascending: true })
+          .range(from, to)
+          .returns<WardRecord[]>(),
+      'Failed to load wards',
+    );
   },
 
   async loadAnalyticsDataset(
@@ -217,38 +236,64 @@ export const analyticsRepository = {
       assessQuery = assessQuery.eq('financial_year', dbFilters.financialYear);
     }
 
-    const [wardsRes, citizensRes, propsRes, assessRes, paymentsRes, refundsRes] = await Promise.all([
-      client.from('wards').select('*').order('code', { ascending: true }).returns<WardRecord[]>(),
-      client
-        .from('profiles')
-        .select('id, full_name, email, phone, ward_id, is_active, created_at')
-        .eq('role', 'citizen')
-        .returns<AnalyticsDataset['citizens']>(),
-      propQuery.returns<AnalyticsDataset['properties']>(),
-      assessQuery.returns<AnalyticsDataset['assessments']>(),
-      client
-        .from('payments')
-        .select(
-          'id, assessment_id, citizen_id, provider, is_simulated, gateway_order_id, gateway_payment_id, amount, refunded_amount, currency, status, payment_method, verified_at, created_at, updated_at',
-        )
-        .returns<AnalyticsDataset['payments']>(),
-      client.from('payment_refunds').select('*').returns<PaymentRefundRecord[]>(),
+    const [wards, citizens, properties, assessments, payments, refunds] = await Promise.all([
+      loadAllPages(
+        async (from, to) =>
+          client
+            .from('wards')
+            .select('*')
+            .order('code', { ascending: true })
+            .range(from, to)
+            .returns<WardRecord[]>(),
+        'Failed to load wards',
+      ),
+      loadAllPages(
+        async (from, to) =>
+          client
+            .from('profiles')
+            .select('id, full_name, email, phone, ward_id, is_active, created_at')
+            .eq('role', 'citizen')
+            .range(from, to)
+            .returns<AnalyticsDataset['citizens']>(),
+        'Failed to load citizens',
+      ),
+      loadAllPages(
+        async (from, to) => propQuery.range(from, to).returns<AnalyticsDataset['properties']>(),
+        'Failed to load properties',
+      ),
+      loadAllPages(
+        async (from, to) => assessQuery.range(from, to).returns<AnalyticsDataset['assessments']>(),
+        'Failed to load assessments',
+      ),
+      loadAllPages(
+        async (from, to) =>
+          client
+            .from('payments')
+            .select(
+              'id, assessment_id, citizen_id, provider, is_simulated, gateway_order_id, gateway_payment_id, amount, refunded_amount, currency, status, payment_method, verified_at, created_at, updated_at',
+            )
+            .range(from, to)
+            .returns<AnalyticsDataset['payments']>(),
+        'Failed to load payments',
+      ),
+      loadAllPages(
+        async (from, to) =>
+          client
+            .from('payment_refunds')
+            .select('*')
+            .range(from, to)
+            .returns<PaymentRefundRecord[]>(),
+        'Failed to load payment refunds',
+      ),
     ]);
 
-    if (wardsRes.error) throw mapDatabaseError(wardsRes.error, 'Failed to load wards');
-    if (citizensRes.error) throw mapDatabaseError(citizensRes.error, 'Failed to load citizens');
-    if (propsRes.error) throw mapDatabaseError(propsRes.error, 'Failed to load properties');
-    if (assessRes.error) throw mapDatabaseError(assessRes.error, 'Failed to load assessments');
-    if (paymentsRes.error) throw mapDatabaseError(paymentsRes.error, 'Failed to load payments');
-    if (refundsRes.error) throw mapDatabaseError(refundsRes.error, 'Failed to load payment refunds');
-
     return {
-      wards: wardsRes.data ?? [],
-      citizens: citizensRes.data ?? [],
-      properties: propsRes.data ?? [],
-      assessments: assessRes.data ?? [],
-      payments: paymentsRes.data ?? [],
-      refunds: refundsRes.data ?? [],
+      wards,
+      citizens,
+      properties,
+      assessments,
+      payments,
+      refunds,
     };
   },
 };

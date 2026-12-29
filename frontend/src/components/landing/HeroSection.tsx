@@ -10,6 +10,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { createCinematicHeroTimeline } from '../../animations/gsap';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { canUseArchitecturalScene } from '../../utils/architecturalSceneGate';
 import { scrollToSectionById } from '../../utils/formatters';
 import { PageContainer } from '../layout/PageContainer';
 import { OutlineButton, PrimaryButton } from '../ui/Button';
@@ -40,50 +41,50 @@ export function HeroSection() {
     if (reducedMotion || typeof window === 'undefined') return;
     let cancelled = false;
     let timerId = 0;
-
-    // Wait for initial window load before compiling WebGL so FCP, LCP, and loadEvent finish unblocked
-    const triggerMount = () => {
-      if (cancelled) return;
-      if (typeof window.requestIdleCallback === 'function') {
-        const idleId = window.requestIdleCallback(
-          () => {
-            if (!cancelled) setMount3D(true);
-          },
-          { timeout: 600 },
-        );
-        return () => window.cancelIdleCallback(idleId);
-      }
-      timerId = window.setTimeout(() => {
-        if (!cancelled) setMount3D(true);
-      }, 280);
-      return () => window.clearTimeout(timerId);
-    };
-
     let cancelIdle: (() => void) | undefined;
-    const onLoad = () => {
-      timerId = window.setTimeout(() => {
-        cancelIdle = triggerMount();
-      }, 150);
+    let heroVisible = false;
+    let eligible = canUseArchitecturalScene();
+
+    const scheduleMount = () => {
+      if (cancelled || !heroVisible || !eligible || mount3D) return;
+      const mount = () => {
+        if (!cancelled && heroVisible && eligible) setMount3D(true);
+      };
+      if (typeof window.requestIdleCallback === 'function') {
+        const idleId = window.requestIdleCallback(mount, { timeout: 600 });
+        cancelIdle = () => window.cancelIdleCallback(idleId);
+        return;
+      }
+      timerId = window.setTimeout(mount, 280);
     };
 
-    if (document.readyState === 'complete') {
-      onLoad();
-    } else {
-      window.addEventListener('load', onLoad, { once: true });
-    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        heroVisible = Boolean(entry?.isIntersecting);
+        if (heroVisible) scheduleMount();
+      },
+      { threshold: 0.1 },
+    );
+    if (heroRef.current) observer.observe(heroRef.current);
+
+    const onViewportChange = () => {
+      eligible = canUseArchitecturalScene();
+      if (eligible && heroVisible) scheduleMount();
+    };
+    window.addEventListener('resize', onViewportChange, { passive: true });
+    window.addEventListener('orientationchange', onViewportChange, { passive: true });
 
     return () => {
       cancelled = true;
-      window.removeEventListener('load', onLoad);
+      observer.disconnect();
+      window.removeEventListener('resize', onViewportChange);
+      window.removeEventListener('orientationchange', onViewportChange);
       if (timerId) window.clearTimeout(timerId);
       cancelIdle?.();
     };
-  }, [reducedMotion]);
+  }, [mount3D, reducedMotion]);
 
   const handleArchitectureMove = (event: ReactPointerEvent<HTMLElement>) => {
-    if (!mount3D && !reducedMotion) {
-      setMount3D(true);
-    }
     if (reducedMotion || !architectureRef.current || event.pointerType === 'touch') return;
     const bounds = heroBoundsRef.current ?? event.currentTarget.getBoundingClientRect();
     if (bounds.width <= 0 || bounds.height <= 0) return;

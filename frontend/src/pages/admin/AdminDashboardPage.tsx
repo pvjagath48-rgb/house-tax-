@@ -112,7 +112,7 @@ export function AdminDashboardPage() {
       <div className="space-y-8">
         <motion.section
           {...getMotionProps(reducedMotion, slideUpVariants)}
-          className="theme-dashboard-hero relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border-strong)] p-6 shadow-[var(--shadow-elevated)] backdrop-blur-xl sm:p-8"
+                  className="theme-dashboard-hero relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border-strong)] bg-[var(--color-surface)]/95 p-6 shadow-[var(--shadow-elevated)] backdrop-blur-md sm:p-8"
         >
           <div
             aria-hidden="true"

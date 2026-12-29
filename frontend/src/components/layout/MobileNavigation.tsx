@@ -73,7 +73,7 @@ export function MobileNavigation({
           animate={{ opacity: 1 }}
           exit={reducedMotion ? { opacity: 0 } : { opacity: 0 }}
           transition={{ duration: reducedMotion ? 0 : 0.35, ease: NIVARA_EASE }}
-          className="fixed inset-0 z-[var(--z-drawer)] flex flex-col overflow-y-auto bg-[var(--color-bg-primary)]/96 backdrop-blur-2xl"
+          className="fixed inset-0 z-[var(--z-drawer)] flex flex-col overflow-y-auto bg-[var(--color-bg-primary)]/98 backdrop-blur-sm"
         >
           {/* Animated Architectural Backdrop Layers */}
           <motion.div

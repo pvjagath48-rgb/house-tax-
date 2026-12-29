@@ -7,6 +7,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 import { notFoundHandler } from './middleware/notFound.js';
 import { requestContext } from './middleware/requestContext.js';
 import { createRateLimit, securityHeaders } from './middleware/security.js';
+import { slowRequestLogger } from './middleware/slowRequestLogger.js';
 import { adminRouter } from './routes/admin.routes.js';
 import { authRouter } from './routes/auth.routes.js';
 import { cronRouter } from './routes/cron.routes.js';
@@ -29,6 +30,7 @@ export function createApp() {
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
   app.use(requestContext);
+  app.use(slowRequestLogger);
   app.use(securityHeaders);
 
   const vercelOrigins = [process.env.VERCEL_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL]

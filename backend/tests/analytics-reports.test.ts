@@ -3,6 +3,7 @@ import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { resetSupabaseGateway, setSupabaseGateway } from '../src/config/supabase.js';
+import { analyticsRepository } from '../src/repositories/analytics.repository.js';
 import {
   escapeCsvCell,
   renderCsvReport,
@@ -34,6 +35,42 @@ describe('Phase 11 — Advanced Analytics, Financial Accuracy, PDF/XLSX/CSV Expo
 
   afterEach(() => {
     resetSupabaseGateway();
+  });
+
+  it('reads analytics summaries beyond Supabase’s 1000-row page limit', async () => {
+    const gateway = createMockSupabaseEnvironment();
+    setSupabaseGateway(gateway.gateway);
+
+    for (let index = 0; index < 1_001; index += 1) {
+      gateway.db.properties.push({
+        id: randomUUID(),
+        property_number: `NIV-BULK-${index}`,
+        owner_id: randomUUID(),
+        ward_id: WARD_1,
+        address_line: 'Bulk test address',
+        city: 'Bengaluru',
+        postal_code: '560001',
+        property_type: 'residential',
+        usage_category: 'self_occupied',
+        built_up_area_sqft: 1000,
+        land_area_sqft: 1200,
+        construction_year: 2020,
+        floors: 1,
+        verification_status: 'approved',
+        rejection_reason: null,
+        verified_by: null,
+        verified_at: null,
+        is_archived: false,
+        created_at: '2026-04-01T00:00:00.000Z',
+        updated_at: '2026-04-01T00:00:00.000Z',
+      });
+    }
+
+    const rows = await analyticsRepository.listActivePropertiesSummary(
+      gateway.gateway.getAdminClient(),
+    );
+
+    expect(rows).toHaveLength(1_001);
   });
 
   function seedComplexFinancialDataset() {

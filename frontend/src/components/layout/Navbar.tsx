@@ -50,7 +50,7 @@ export function Navbar({ items, actions, transparent = false, activeSection }: N
           'z-[var(--z-navbar)] w-full transition-all duration-300',
           transparent ? 'fixed top-0 right-0 left-0' : 'sticky top-0',
           solidHeader
-            ? 'border-b border-[var(--color-border)] bg-[var(--color-bg-primary)]/80 shadow-[0_12px_40px_rgba(0,0,0,0.28)] backdrop-blur-2xl'
+            ? 'border-b border-[var(--color-border)] bg-[var(--color-bg-primary)]/95 shadow-[0_12px_40px_rgba(0,0,0,0.28)] backdrop-blur-md'
             : 'border-b border-transparent bg-transparent',
         )}
       >

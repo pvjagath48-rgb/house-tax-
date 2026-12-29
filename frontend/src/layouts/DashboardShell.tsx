@@ -65,7 +65,7 @@ export function DashboardShell({
           <div className="absolute -top-28 right-12 h-72 w-72 rounded-full bg-[var(--color-emerald-primary)]/7 blur-[120px]" />
         </div>
 
-        <header className="sticky top-0 z-[var(--z-sticky)] flex h-[var(--navbar-height)] items-center justify-between gap-4 border-b border-[var(--color-border)] bg-[var(--color-bg-primary)]/82 px-4 shadow-[0_8px_32px_rgba(0,0,0,0.28)] backdrop-blur-2xl sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-[var(--z-sticky)] flex h-[var(--navbar-height)] items-center justify-between gap-4 border-b border-[var(--color-border)] bg-[var(--color-bg-primary)]/95 px-4 shadow-[0_8px_32px_rgba(0,0,0,0.28)] backdrop-blur-md sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <IconButton
               variant="outline"

@@ -55,6 +55,7 @@ export function initLenisSmoothScroll(): () => void {
     gsap.ticker.remove(onTick);
     lenis.off('scroll', onScroll);
     lenis.destroy();
+    gsap.ticker.lagSmoothing(500, 33);
     if (activeLenis === lenis) {
       activeLenis = null;
     }

@@ -6,12 +6,25 @@ import { LoadingSpinner } from './components/feedback/LoadingSpinner';
 import { ToastProvider } from './components/feedback/Toast';
 import { AuthProvider } from './context/AuthContext';
 import { ReducedMotionProvider } from './context/ReducedMotionContext';
-import { AdminLayout } from './layouts/AdminLayout';
-import { CitizenLayout } from './layouts/CitizenLayout';
-import { LoginPage } from './pages/auth/LoginPage';
-import { RegisterPage } from './pages/auth/RegisterPage';
-import { LandingPage } from './pages/LandingPage';
-import { NotFoundPage } from './pages/NotFoundPage';
+
+const LandingPage = lazy(() =>
+  import('./pages/LandingPage').then((mod) => ({ default: mod.LandingPage })),
+);
+const LoginPage = lazy(() =>
+  import('./pages/auth/LoginPage').then((mod) => ({ default: mod.LoginPage })),
+);
+const RegisterPage = lazy(() =>
+  import('./pages/auth/RegisterPage').then((mod) => ({ default: mod.RegisterPage })),
+);
+const NotFoundPage = lazy(() =>
+  import('./pages/NotFoundPage').then((mod) => ({ default: mod.NotFoundPage })),
+);
+const CitizenLayout = lazy(() =>
+  import('./layouts/CitizenLayout').then((mod) => ({ default: mod.CitizenLayout })),
+);
+const AdminLayout = lazy(() =>
+  import('./layouts/AdminLayout').then((mod) => ({ default: mod.AdminLayout })),
+);
 
 const DesktopCursor = lazy(() =>
   import('./components/common/DesktopCursor').then((mod) => ({ default: mod.DesktopCursor })),

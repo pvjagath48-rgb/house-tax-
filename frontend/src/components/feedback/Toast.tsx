@@ -1,8 +1,6 @@
-import { AnimatePresence, motion } from 'framer-motion';
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { ToastContext, type ToastItem } from '../../context/toastStore';
-import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { cn } from '../../utils/cn';
 import type { FeedbackTone } from './Alert';
 
@@ -22,8 +20,6 @@ const TONE_ACCENTS: Record<FeedbackTone, string> = {
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
-  const reducedMotion = useReducedMotion();
-
   const dismiss = useCallback((id: string) => {
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
@@ -50,19 +46,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         aria-label="Notifications"
         className="pointer-events-none fixed right-4 bottom-4 z-[var(--z-toast)] flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2.5 sm:right-6 sm:bottom-6"
       >
-        <AnimatePresence>
-          {toasts.map((toast) => {
+        {toasts.map((toast) => {
             const Icon = TONE_ICONS[toast.tone];
             return (
-              <motion.div
+              <div
                 key={toast.id}
                 role={toast.tone === 'error' ? 'alert' : 'status'}
-                initial={reducedMotion ? false : { opacity: 0, y: 12, scale: 0.97 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.97 }}
-                transition={{ duration: 0.2 }}
                 className={cn(
-                  'pointer-events-auto flex items-start gap-3 rounded-[var(--radius-md)] border bg-[var(--color-surface-elevated)] p-4 shadow-[var(--shadow-elevated)]',
+                  'toast-item pointer-events-auto flex items-start gap-3 rounded-[var(--radius-md)] border bg-[var(--color-surface-elevated)] p-4 shadow-[var(--shadow-elevated)]',
                   TONE_ACCENTS[toast.tone],
                 )}
               >
@@ -83,10 +74,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
-              </motion.div>
+              </div>
             );
           })}
-        </AnimatePresence>
       </div>
     </ToastContext.Provider>
   );

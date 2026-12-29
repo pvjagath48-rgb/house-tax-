@@ -370,10 +370,11 @@ export const analyticsService = {
     to?: string;
   }) {
     const adminClient = getSupabaseAdminClient();
-    const [result, profilesRes] = await Promise.all([
-      auditRepository.listRecent(adminClient, params),
-      adminClient.from('profiles').select('id, full_name, email'),
-    ]);
+    const result = await auditRepository.listRecent(adminClient, params);
+    const actorIds = [...new Set(result.items.map((row) => row.actor_id))];
+    const profilesRes = actorIds.length
+      ? await adminClient.from('profiles').select('id, full_name, email').in('id', actorIds)
+      : { data: [], error: null };
     const actorMap = new Map(
       ((profilesRes.data ?? []) as Array<{ id: string; full_name: string; email: string }>).map(
         (p) => [p.id, p],

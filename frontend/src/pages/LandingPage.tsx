@@ -1,22 +1,19 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Shield } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { HeroSection } from '../components/landing/HeroSection';
-import { AssessmentPaymentShowcase } from '../components/landing/AssessmentPaymentShowcase';
-import { AudienceSection } from '../components/landing/AudienceSection';
-import { FeaturesSection } from '../components/landing/FeaturesSection';
-import { FinalCtaSection } from '../components/landing/FinalCtaSection';
 import { LandingFooter } from '../components/landing/LandingFooter';
-import { ProcessSection } from '../components/landing/ProcessSection';
-import { StatisticsSection } from '../components/landing/StatisticsSection';
-import { ScrollStorySection } from '../components/landing/ScrollStorySection';
-import { TransformationSection } from '../components/landing/TransformationSection';
-import { VisionSection } from '../components/landing/VisionSection';
 import { OutlineButton, PrimaryButton } from '../components/ui/Button';
 import { LANDING_NAV_ITEMS } from '../constants/navigation';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { PublicLayout } from '../layouts/PublicLayout';
 import { scrollToSectionById } from '../utils/formatters';
+
+const LazyLandingBelowFold = lazy(() =>
+  import('../components/landing/LandingBelowFold').then((mod) => ({
+    default: mod.LandingBelowFold,
+  })),
+);
 
 
 const TRACKED_SECTIONS = ['home', 'about', 'services', 'how-it-works', 'contact'] as const;
@@ -127,17 +124,16 @@ export function LandingPage() {
       footerContent={<LandingFooter />}
     >
       <HeroSection />
-      <div className="landing-progressive-content">
-        <ScrollStorySection />
-        <VisionSection />
-        <StatisticsSection />
-        <FeaturesSection />
-        <AssessmentPaymentShowcase />
-        <ProcessSection />
-        <TransformationSection />
-        <AudienceSection />
-        <FinalCtaSection />
-      </div>
+      <Suspense
+        fallback={
+          <div
+            aria-label="Loading landing page sections"
+            className="min-h-[220vh] bg-[var(--color-bg-primary)]"
+          />
+        }
+      >
+        <LazyLandingBelowFold />
+      </Suspense>
     </PublicLayout>
   );
 }

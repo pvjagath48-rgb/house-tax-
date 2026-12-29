@@ -2,6 +2,7 @@ import { Compass, Layers, Maximize2, ShieldCheck } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { loadGsapBundle, revealMaskedText, revealOnScroll } from '../../animations/gsap';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { canUseArchitecturalScene } from '../../utils/architecturalSceneGate';
 import { PageContainer, Section } from '../layout/PageContainer';
 import type { ArchitecturalDetailKey } from './ArchitecturalScene';
 import { ScenePlaceholder } from './ScenePlaceholder';
@@ -99,7 +100,7 @@ export function ScrollStorySection() {
   const [shouldMountStory3D, setShouldMountStory3D] = useState(false);
 
   useEffect(() => {
-    if (reducedMotion || shouldMountStory3D) return;
+    if (reducedMotion || shouldMountStory3D || !canUseArchitecturalScene()) return;
     const node = triggerRef.current;
     if (!node || typeof IntersectionObserver !== 'function') return;
 

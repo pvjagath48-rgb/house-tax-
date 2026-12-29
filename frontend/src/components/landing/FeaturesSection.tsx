@@ -109,7 +109,7 @@ export function FeaturesSection() {
               </div>
 
               {/* Overlapping Glass Dossier Card */}
-              <div className="property-reveal relative z-10 -mt-12 ml-4 mr-4 rounded-[var(--radius-xl)] border border-[var(--color-emerald-border)] bg-[#0b120f]/92 p-5 shadow-[var(--shadow-elevated)] backdrop-blur-xl sm:ml-auto sm:mr-6 sm:-mt-20 sm:max-w-sm sm:p-6">
+              <div className="property-reveal relative z-10 -mt-12 ml-4 mr-4 rounded-[var(--radius-xl)] border border-[var(--color-emerald-border)] bg-[#0b120f]/96 p-5 shadow-[var(--shadow-elevated)] backdrop-blur-md sm:ml-auto sm:mr-6 sm:-mt-20 sm:max-w-sm sm:p-6">
                 <div className="flex items-center justify-between text-[11px] font-semibold tracking-[0.16em] uppercase">
                   <span className="text-[var(--color-lime)]">PARCEL DOSSIER</span>
                   <span className="inline-flex items-center gap-1 text-[var(--color-emerald-primary)]">
