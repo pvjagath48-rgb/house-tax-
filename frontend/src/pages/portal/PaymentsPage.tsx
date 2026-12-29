@@ -66,6 +66,8 @@ export function PaymentsPage() {
     },
   });
   const qrUrl = config.data?.upiQr?.assetUrl ?? '/assets/upi-payment-qr.png';
+  const [qrFailed, setQrFailed] = useState(false);
+  useEffect(() => setQrFailed(false), [qrUrl]);
   const copyReference = async () => {
     if (assessment) {
       await navigator.clipboard.writeText(assessment.assessment_number);
@@ -135,15 +137,30 @@ export function PaymentsPage() {
                     <h2 className="type-h3 text-[var(--color-text-primary)]">Scan and Pay</h2>
                   </div>
                   <div className="mx-auto max-w-sm rounded-3xl bg-white p-5">
-                    <img
-                      src={qrUrl}
-                      alt="Designated NIVARA UPI payment QR"
-                      className="aspect-square w-full object-contain"
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none';
-                        e.currentTarget.parentElement?.classList.add('min-h-64');
-                      }}
-                    />
+                    {qrFailed ? (
+                      <div className="flex aspect-square flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 px-6 text-center text-slate-600">
+                        <p className="text-lg font-semibold">QR code unavailable</p>
+                        <p className="mt-2 text-sm">
+                          The administrator payment QR has not been uploaded or could not be loaded.
+                        </p>
+                        <button
+                          type="button"
+                          className="mt-4 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white"
+                          onClick={() => setQrFailed(false)}
+                        >
+                          Try again
+                        </button>
+                      </div>
+                    ) : (
+                      <img
+                        src={qrUrl}
+                        alt="Designated NIVARA UPI payment QR"
+                        className="aspect-square w-full object-contain"
+                        loading="eager"
+                        decoding="async"
+                        onError={() => setQrFailed(true)}
+                      />
+                    )}
                     <p className="mt-3 text-center text-sm text-slate-600">
                       NIVARA designated UPI account
                     </p>

@@ -2,6 +2,7 @@ import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { cn } from '../../utils/cn';
+import { prefetchRoute } from '../../utils/routePrefetch';
 import { BrandMark } from '../common/BrandMark';
 import type { NavItem } from './MobileNavigation';
 
@@ -71,6 +72,9 @@ export function Sidebar({
             to={item.to}
             title={collapsed ? item.label : undefined}
             onClick={onNavigate}
+            onMouseEnter={() => prefetchRoute(item.to)}
+            onFocus={() => prefetchRoute(item.to)}
+            onTouchStart={() => prefetchRoute(item.to)}
             className={({ isActive }) =>
               cn(
                 'flex min-h-[42px] items-center gap-3 rounded-[var(--radius-md)] px-3 py-2 text-sm font-medium transition-colors',
