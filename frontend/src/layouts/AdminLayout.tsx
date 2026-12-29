@@ -134,10 +134,11 @@ export function AdminLayout({
   const [menuOpen, setMenuOpen] = useState(false);
 
   const { data: overview } = useQuery({
-    queryKey: ['admin-overview', 'badge'],
+    // Share the dashboard overview request with AdminDashboardPage instead of
+    // starting a second identical request for the header badge.
+    queryKey: ['admin', 'overview', {}],
     queryFn: ({ signal }) => adminService.getOverview({}, signal),
     enabled: Boolean(user && (user.role === 'admin' || user.role === 'super_admin')),
-    staleTime: 30_000,
   });
 
   const pendingApprovals = overview?.pendingPropertyApprovals ?? 0;

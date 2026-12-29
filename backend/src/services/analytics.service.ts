@@ -150,6 +150,15 @@ const analyticsDatasetCache = new TtlCoalescedCache<AnalyticsDataset>(
   shouldBypassAnalyticsCache,
 );
 
+// Dashboard cards are read-heavy and the same data is requested by several
+// widgets at once. Cache and coalesce those requests briefly so a page switch
+// does not repeatedly scan the same Supabase tables.
+const dashboardCache = new TtlCoalescedCache<unknown>(
+  30_000,
+  64,
+  shouldBypassAnalyticsCache,
+);
+
 function getCachedAnalyticsDataset(
   adminClient: ReturnType<typeof getSupabaseAdminClient>,
   dbFilters: { wardId?: string; propertyType?: string; financialYear?: string },
@@ -163,6 +172,7 @@ function getCachedAnalyticsDataset(
 export function invalidateAnalyticsCache(): void {
   publicStatsCache.clear();
   analyticsDatasetCache.clear();
+  dashboardCache.clear();
 }
 
 export const analyticsService = {
@@ -193,12 +203,14 @@ export const analyticsService = {
   },
 
   async getOverview(dateRange?: { from?: string; to?: string }) {
-    const adminClient = getSupabaseAdminClient();
-    const [totalCitizens, properties, assessments] = await Promise.all([
-      analyticsRepository.countCitizens(adminClient),
-      analyticsRepository.listActivePropertiesSummary(adminClient, dateRange),
-      analyticsRepository.listAssessmentsSummary(adminClient, dateRange),
-    ]);
+    const key = `overview:${dateRange?.from ?? ''}:${dateRange?.to ?? ''}`;
+    return dashboardCache.getOrLoad(key, async () => {
+      const adminClient = getSupabaseAdminClient();
+      const [totalCitizens, properties, assessments] = await Promise.all([
+        analyticsRepository.countCitizens(adminClient),
+        analyticsRepository.listActivePropertiesSummary(adminClient, dateRange),
+        analyticsRepository.listAssessmentsSummary(adminClient, dateRange),
+      ]);
 
     const approvedProperties = properties.filter(
       (p) => p.verification_status === 'approved',
@@ -225,16 +237,26 @@ export const analyticsService = {
           .toNumber()
       : 0;
 
-    return {
-      totalCitizens,
-      totalProperties: properties.length,
-      approvedProperties,
-      pendingPropertyApprovals,
-      totalAssessedTax: roundMoney(totalAssessedTax),
-      totalSuccessfulCollections: roundMoney(totalSuccessfulCollections),
-      outstandingTax: roundMoney(outstandingTax),
-      collectionPercentage,
-    };
+      return {
+        totalCitizens,
+        totalProperties: properties.length,
+        approvedProperties,
+        pendingPropertyApprovals,
+        totalAssessedTax: roundMoney(totalAssessedTax),
+        totalSuccessfulCollections: roundMoney(totalSuccessfulCollections),
+        outstandingTax: roundMoney(outstandingTax),
+        collectionPercentage,
+      };
+    }) as Promise<{
+      totalCitizens: number;
+      totalProperties: number;
+      approvedProperties: number;
+      pendingPropertyApprovals: number;
+      totalAssessedTax: number;
+      totalSuccessfulCollections: number;
+      outstandingTax: number;
+      collectionPercentage: number;
+    }>;
   },
 
   async getMonthlyCollections(dateRange?: { from?: string; to?: string }) {

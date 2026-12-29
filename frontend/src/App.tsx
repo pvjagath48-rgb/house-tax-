@@ -193,8 +193,10 @@ const ADMIN_ROLES = ['admin', 'super_admin'] as const;
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 30_000,
-      gcTime: 5 * 60_000,
+      // Dashboard pages share a lot of data. Keep it warm so navigation does
+      // not refetch the same records every time a page is revisited.
+      staleTime: 2 * 60_000,
+      gcTime: 30 * 60_000,
       retry: 1,
       refetchOnWindowFocus: false,
     },
