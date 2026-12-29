@@ -70,6 +70,7 @@ export function Sidebar({
           <NavLink
             key={item.to}
             to={item.to}
+            end={item.to === '/admin/dashboard'}
             title={collapsed ? item.label : undefined}
             onClick={onNavigate}
             onMouseEnter={() => prefetchRoute(item.to)}

@@ -1,5 +1,6 @@
 import { Menu } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Breadcrumbs, type BreadcrumbItem } from '../components/layout/Breadcrumbs';
 import type { NavItem } from '../components/layout/MobileNavigation';
 import { Sidebar } from '../components/layout/Sidebar';
@@ -28,6 +29,16 @@ export function DashboardShell({
 }: DashboardShellProps) {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const location = useLocation();
+
+  // A dashboard route change should always present the new page from its
+  // beginning. Without this, switching from a scrolled page can look like the
+  // sidebar click did nothing because the next page opens at the old scroll
+  // position.
+  useEffect(() => {
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, [location.pathname, location.search]);
 
   return (
     <div className="relative flex min-h-screen bg-[var(--color-bg-primary)] text-[var(--color-text-primary)]">
